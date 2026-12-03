@@ -1,0 +1,58 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+Build, folders, commit types, changelog and release steps: @CONTRIBUTING.md
+
+## Commands
+
+- There is no `.sln`. Always name a project in `dotnet` commands.
+- Tests only: `dotnet test tests/WheelPad.Core.Tests --nologo`. One test: add `--filter "FullyQualifiedName~MapperTests"`. Test classes have no namespace.
+- Tests cover `WheelPad.Core` only. The window, PadHost, pipe connection and Moza classes have none.
+- `dist\WheelPad.exe --sim --shot <png>` saves a picture of the window and closes.
+- `--sim` fakes only the wheel, motor and turning limit. It uses the real profiles and settings in `%APPDATA%\WheelPad`, and Start controller (or `--start`) runs the real PadHost.
+
+## Ask first
+
+Ask the user before each run of PadHost, `--start`, the app without `--sim`, or anything in `spike/`. These can install a driver, ask for admin approval, or move the wheel. Reading, building and unit tests are fine.
+
+## Style and workflow
+
+- Commit directly to `main`. `ci:` is also used as a commit type.
+- Short statements sharing one long line are deliberate. Match that style and never run `dotnet format` or add a formatter.
+- Leave out `private`, name fields `_camelCase`, and use the one namespace `WheelPad` in every `src` project.
+- Comments and user messages are short, plain English.
+- The window uses code-behind, not MVVM. Dialogs use `Ask` (native Win32 boxes) on purpose, because they wait for the answer.
+
+## Safety rules
+
+- Forces are off at every start. All forces together stay within `ForceController.MaxForce` (30%). Each force must end by itself if the app freezes.
+- Use DirectInput for motor forces. The Moza SDK's force calls work only while our window is in front.
+- `LimitKeeper` saves the old turning limit to a file before changing it, and never applies a new limit to a turned wheel.
+- Use `HMBackend.Umdf2` only. Never use the usbip-win2 kernel driver.
+- The host releases everything after 200 ms without a frame (`Host.StaleMs`). The guard kills a host that is silent for 500 ms (`Guard.HangMs`).
+- Any line the host prints to stdout counts as a heartbeat. Print nothing else there. Use `Log`.
+- Only one guard may run. A second one makes a second controller.
+
+## Threads
+
+- The engine has its own thread. Replace `Profile.Buttons` with a new dictionary instead of changing it in place.
+- Call `DirectInputForce` from one thread only. Forces run on the window's thread.
+- `LimitKeeper` calls can block. Never call them on the window's thread.
+
+## Change together
+
+- `PadButton` values: `Host.ToState` repeats the numbers by hand. The button lists are in `MainWindow.axaml.cs` (`MapOrder`, `BuildButtons`) and `Views.cs`.
+- A new `Profile` setting also needs `Sanitize`, a control in `MainWindow`, and `Copy_Click`, which copies each setting by hand.
+- `PadFrame`: keep `Size`, `Write` and `Read` in step. `spike/FailsafeTest` compiles this file directly.
+- Tab order in `MainWindow.axaml` and the `Tabs.SelectedIndex` switch in `MainWindow.axaml.cs`.
+- Color keys in `App.axaml`: both Light and Dark.
+- The log text `READY` and `GUARD pid= host=`: scripts in `spike/` read it.
+- `HIDMaestro.Core.dll`: its SHA-256 is fixed in `spike/failsafe-elevated.ps1` and `spike/run-elevated.ps1`.
+- Package versions are repeated in `README.md`. Safety text is repeated in `README.md`, `installer/notice.rtf` and `.github/scripts/release-notes.ps1`.
+
+## Do not hand-edit
+
+- `assets/wheelpad.ico` and `assets/wheelpad.png`: run IconMaker instead.
+- `lib/`: third-party files.
+- Keep the `ExcludeAssets` line for `Avalonia.BuildServices`. It blocks usage tracking on purpose.
