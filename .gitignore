@@ -7,8 +7,7 @@ obj/
 /installer/out/
 out/
 
-# Moza's files: no license to share them was found
-MOZA_*.dll
+# The full Moza SDK. The files WheelPad needs are in lib/MozaSDK
 MOZA_SDK/
 *.msi
 

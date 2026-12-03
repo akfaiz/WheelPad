@@ -1,0 +1,6 @@
+Moza Racing SDK 1.0.1.8, 64-bit files. From https://mozaracing.com/pages/sdk
+
+These three DLL files belong to Gudsen (Moza Racing). WheelPad's MIT license does not cover them.
+No license for them was found. They are included so that WheelPad can be built and used.
+
+The SDK came with the licenses of OpenSSL, libcoap and nanoCBOR. They are in the Licenses folder.

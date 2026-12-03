@@ -24,7 +24,7 @@ WheelPad makes a Moza steering wheel look like an Xbox 360 controller, so you ca
 
 ## Install
 
-**There is no public setup file yet.** It would contain Moza's SDK files, and we found no license to share them. [Build it yourself](#for-developers), then:
+**There is no public setup file yet.** [Build it yourself](#for-developers), then:
 
 1. Run `WheelPad-Setup-0.1.0.msi`.
 2. Read the notice, tick the box, and click **Install**.
@@ -111,12 +111,7 @@ Your profiles and logs stay. Delete `%APPDATA%\WheelPad` and `%LOCALAPPDATA%\Whe
 
 ## For developers
 
-You need:
-
-- The .NET 10 SDK and PowerShell 7
-- The [Moza Racing SDK](https://mozaracing.com/pages/sdk) (made with 1.0.1.8). Unzip it so `MOZA_SDK` is next to the `WheelPad` folder and `MOZA_SDK/SDK_CSharp/x64` exists.
-
-**Don't add Moza's files to this repository or share a setup file that contains them.**
+You need the .NET 10 SDK and PowerShell 7. The Moza files are in `lib/MozaSDK`.
 
 ```powershell
 pwsh build.ps1                      # tests and builds into dist
@@ -143,6 +138,6 @@ WheelPad's own code is under the [MIT License](LICENSE). That license does not c
 | [HIDMaestro](https://github.com/hifihedgehog/HIDMaestro) 2.4.2 | MIT, see [its license](lib/HIDMaestro/LICENSE) and [notices](lib/HIDMaestro/THIRD-PARTY-NOTICES.txt) | Yes |
 | [Vortice.DirectInput](https://github.com/amerkoleci/Vortice.Windows) 3.8.3 | MIT | No, NuGet downloads it |
 | [Avalonia](https://github.com/AvaloniaUI/Avalonia) 12.2.1 | MIT. Its parts SkiaSharp and HarfBuzzSharp are MIT, and ANGLE has its own license | No, NuGet downloads it |
-| Moza SDK 1.0.1.8 | **No license found.** Get it from Moza | No |
+| [Moza SDK](https://mozaracing.com/pages/sdk) 1.0.1.8 | Belongs to Gudsen (Moza Racing). **No license found**, see [the notice](lib/MozaSDK/NOTICE.txt). It came with the [licenses of OpenSSL, libcoap and nanoCBOR](lib/MozaSDK/Licenses) | Yes |
 
 WheelPad is not made or approved by Moza, Microsoft or any game company. All names belong to their owners.
