@@ -122,21 +122,22 @@ public partial class MainWindow : Window
 
     readonly ButtonSetup _setup = new();
 
-    static string Label(PadButton b) => b switch { PadButton.DpadUp => T($"D-pad up"), PadButton.DpadDown => T($"D-pad down"), PadButton.DpadLeft => T($"D-pad left"), PadButton.DpadRight => T($"D-pad right"), _ => b.ToString() };
+    static string Label(PadButton b) => b switch { PadButton.DpadUp => T($"D-pad up"), PadButton.DpadDown => T($"D-pad down"), PadButton.DpadLeft => T($"D-pad left"), PadButton.DpadRight => T($"D-pad right"),
+        PadButton.LookUp => T($"Look up"), PadButton.LookDown => T($"Look down"), PadButton.LookLeft => T($"Look left"), PadButton.LookRight => T($"Look right"), _ => b.ToString() };
 
     void BuildButtons()
     {
         AddFixedRow(LeftRows, true, () => "LT", () => T($"Brake pedal")); AddFixedRow(RightRows, false, () => "RT", () => T($"Gas pedal"));
         AddRow(LeftRows, true, PadButton.LB); AddRow(LeftRows, true, PadButton.Back); AddFixedRow(LeftRows, true, () => T($"Left stick"), () => T($"Steering wheel")); AddRow(LeftRows, true, PadButton.L3);
         foreach (var b in new[] { PadButton.DpadUp, PadButton.DpadLeft, PadButton.DpadRight, PadButton.DpadDown }) AddRow(LeftRows, true, b);
-        foreach (var b in new[] { PadButton.RB, PadButton.Start, PadButton.Y, PadButton.X, PadButton.B, PadButton.A, PadButton.R3 }) AddRow(RightRows, false, b);
+        foreach (var b in new[] { PadButton.RB, PadButton.Start, PadButton.Y, PadButton.X, PadButton.B, PadButton.A, PadButton.R3, PadButton.LookUp, PadButton.LookLeft, PadButton.LookRight, PadButton.LookDown }) AddRow(RightRows, false, b);
         PadPicture.PartClicked += StartMap;
         PadPicture.PartPointed += PointAt;
         _refresh.Add(_ => RefreshButtons());
     }
 
     // The labels are beside the picture: on the right in the left list, and on the left in the right list.
-    static Grid Row(Panel panel, bool left) { var g = new Grid { Height = 38, ColumnDefinitions = new(left ? "*,38,88" : "88,*,38") }; panel.Children.Add(g); return g; }
+    static Grid Row(Panel panel, bool left) { var g = new Grid { Height = 33, ColumnDefinitions = new(left ? "*,38,88" : "88,*,38") }; panel.Children.Add(g); return g; }
     static void Put(Grid g, Control c, int column) { c.VerticalAlignment = VerticalAlignment.Center; Grid.SetColumn(c, column); g.Children.Add(c); }
     static TextBlock RowLabel(bool left) => new() { TextAlignment = left ? TextAlignment.Right : TextAlignment.Left };
 
@@ -531,9 +532,10 @@ public partial class MainWindow : Window
         {
             case 0:
                 PadPicture.Show(f, _cur, _setup.Waiting);
-                foreach (var (b, r) in _rows) r.Label.Classes.Set("on", (f.Buttons & (ushort)b) != 0);
+                foreach (var (b, r) in _rows) r.Label.Classes.Set("on", Mapper.Sends(f, b));
                 PressedText.Text = w.Pressed.Count == 0 ? T($"Nothing") : string.Join(", ", w.Pressed.Order().Select(Inputs.Name));
-                OutText.Text = f.Buttons == 0 ? T($"No buttons") : string.Join(", ", ButtonSetup.Order.Where(b => (f.Buttons & (ushort)b) != 0).Select(Label));
+                string sent = string.Join(", ", ButtonSetup.Order.Where(b => Mapper.Sends(f, b)).Select(Label));
+                OutText.Text = sent.Length == 0 ? T($"No buttons") : sent;
                 break;
             case 1:
                 var p = _cur; SteerCurve.Show(x => Mapper.Steer(x * p.SteeringRange / 2, p) / 32767.0, -1, steer);

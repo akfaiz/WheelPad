@@ -18,6 +18,7 @@ What changed in WheelPad, newest first. It follows [Keep a Changelog](https://ke
 - A picture of the controller that shows what the game gets. Click a part to set its button.
 - **Set all buttons**, which asks for every button one by one.
 - Colors: same as Windows, light or dark.
+- Camera look: wheel buttons can push the right stick up, down, left and right.
 - Language: same as Windows, English or Bahasa Indonesia.
 - A line that says what to do next, and a **Not saved** label.
 - Live graphs for steering and pedals.

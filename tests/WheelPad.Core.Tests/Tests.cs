@@ -47,6 +47,36 @@ public class MapperTests
         var p = P(); p.Buttons[PadButton.RB] = 3;
         Assert.Equal(new PadFrame(0x200, 0, 255, 0, 0, 0, 0), Mapper.Map(w, p));
     }
+
+    static PadFrame Look(params PadButton[] held)
+    {
+        var w = new WheelState { Connected = true }; var p = P(); p.Buttons = [];
+        foreach (var b in Enum.GetValues<PadButton>()) { int i = p.Buttons.Count + 1; p.Buttons[b] = i; if (held.Contains(b)) w.Pressed.Add(i); }
+        return Mapper.Map(w, p);
+    }
+
+    [Theory]
+    [InlineData(PadButton.LookUp, 0, 32767)] [InlineData(PadButton.LookDown, 0, -32767)] [InlineData(PadButton.LookLeft, -32767, 0)] [InlineData(PadButton.LookRight, 32767, 0)]
+    public void LookPushesOnlyTheRightStick(PadButton b, int x, int y) => Assert.Equal(new PadFrame(0, 0, 0, 0, 0, (short)x, (short)y), Look(b));
+
+    [Fact] public void LookSlantedStaysInACircle() => Assert.Equal(new PadFrame(0, 0, 0, 0, 0, -23170, 23170), Look(PadButton.LookUp, PadButton.LookLeft));
+    [Fact] public void OppositeLooksCancelOut() => Assert.Equal(default, Look(PadButton.LookUp, PadButton.LookDown, PadButton.LookLeft, PadButton.LookRight));
+    [Fact] public void LookWorksWithButtons() => Assert.Equal(new PadFrame(0x1000, 0, 0, 0, 0, 32767, 0), Look(PadButton.A, PadButton.LookRight));
+
+    [Fact]
+    public void SendsTellsWhatTheGameGets()
+    {
+        foreach (var b in Enum.GetValues<PadButton>()) Assert.Equal([b], Enum.GetValues<PadButton>().Where(x => Mapper.Sends(Look(b), x)));
+        Assert.DoesNotContain(Enum.GetValues<PadButton>(), x => Mapper.Sends(default, x));
+    }
+
+    [Fact]
+    public void DisconnectedReleasesLook()
+    {
+        var w = new WheelState(); w.Pressed.Add(3);
+        var p = P(); p.Buttons[PadButton.LookLeft] = 3;
+        Assert.Equal(default, Mapper.Map(w, p));
+    }
 }
 
 public class FrameAndProfileTests
@@ -88,9 +118,9 @@ public class FrameAndProfileTests
     public void SaveLoad()
     {
         var s = new ProfileStore(Tmp());
-        var p = new Profile { Name = "My game: test/..", Game = "MyGame", SteeringRange = 300 }; p.Buttons[PadButton.Y] = 12; s.Save(p);
+        var p = new Profile { Name = "My game: test/..", Game = "MyGame", SteeringRange = 300 }; p.Buttons[PadButton.Y] = 12; p.Buttons[PadButton.LookLeft] = 13; s.Save(p);
         var q = Assert.Single(s.Load());
-        Assert.Equal(("My game: test/..", "MyGame", 300d, 12), (q.Name, q.Game, q.SteeringRange, q.Buttons[PadButton.Y]));
+        Assert.Equal(("My game: test/..", "MyGame", 300d, 12, 13), (q.Name, q.Game, q.SteeringRange, q.Buttons[PadButton.Y], q.Buttons[PadButton.LookLeft]));
         s.Delete(p.Name); Assert.Equal("Default", Assert.Single(s.Load()).Name);
     }
 

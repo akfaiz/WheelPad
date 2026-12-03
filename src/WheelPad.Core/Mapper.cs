@@ -9,10 +9,27 @@ public static class Mapper
     public static PadFrame Map(WheelState w, Profile p)
     {
         if (!w.Connected) return default;
-        ushort buttons = 0;
-        foreach (var (pad, input) in p.Buttons) if (w.Pressed.Contains(input)) buttons |= (ushort)pad;
-        return new PadFrame(buttons, Pedal(w.Brake, p.Brake), Pedal(w.Gas, p.Gas), Steer(w.Angle, p), 0, 0, 0);
+        uint held = 0;
+        foreach (var (pad, input) in p.Buttons) if (w.Pressed.Contains(input)) held |= (uint)pad;
+        var (rx, ry) = Look(held);
+        return new PadFrame((ushort)(held & 0xFFFF), Pedal(w.Brake, p.Brake), Pedal(w.Gas, p.Gas), Steer(w.Angle, p), 0, rx, ry);
     }
+
+    /// <summary>The right stick for the Look buttons held. Opposite ones cancel out.</summary>
+    static (short X, short Y) Look(uint held)
+    {
+        int One(PadButton b) => (held & (uint)b) != 0 ? 1 : 0;
+        int x = One(PadButton.LookRight) - One(PadButton.LookLeft), y = One(PadButton.LookUp) - One(PadButton.LookDown);
+        double full = x != 0 && y != 0 ? 32767 / Math.Sqrt(2) : 32767; // a real stick moves in a circle
+        return ((short)Math.Round(x * full), (short)Math.Round(y * full));
+    }
+
+    /// <summary>True if the game gets this one now.</summary>
+    public static bool Sends(PadFrame f, PadButton b) => b switch
+    {
+        PadButton.LookUp => f.Ry > 0, PadButton.LookDown => f.Ry < 0, PadButton.LookLeft => f.Rx < 0, PadButton.LookRight => f.Rx > 0,
+        _ => (f.Buttons & (uint)b) != 0,
+    };
 
     public static short Steer(double angle, Profile p)
     {

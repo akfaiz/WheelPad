@@ -42,7 +42,7 @@ Ask the user before each run of PadHost, `--start`, the app without `--sim`, or 
 
 ## Change together
 
-- `PadButton` values: `Host.ToState` repeats the numbers by hand. The button lists are `ButtonSetup.Order`, `BuildButtons` in `MainWindow.axaml.cs`, and `Views.cs`.
+- `PadButton` values: `Host.ToState` repeats the numbers by hand. The button lists are `ButtonSetup.Order`, `BuildButtons` in `MainWindow.axaml.cs`, and `Views.cs`. The `Look` values are above 16 bits, so they never go in `PadFrame.Buttons`. `Mapper` turns them into the right stick.
 - A new `Profile` setting also needs `Sanitize`, a control in `MainWindow`, and `ProfileList.Copy`, which copies each setting by hand.
 - Text the user sees: write English as `T($"...")` in C# or `{w:Tr '...'}` in XAML, and add it to `IndonesianTexts`. Tests find missing ones, but not text left outside `T`. Text that stays on screen also goes in `Text(() => ...)`, so it changes with the language.
 - `PadFrame`: keep `Size`, `Write` and `Read` in step. `spike/FailsafeTest` compiles this file directly.

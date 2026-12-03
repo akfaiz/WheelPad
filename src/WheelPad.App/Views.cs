@@ -96,8 +96,9 @@ public sealed class PadView : Drawn
     ];
     static readonly Cursor Hand = new(StandardCursorType.Hand);
 
-    ushort _pressed, _set;
+    uint _pressed, _set;
     double _steer, _left, _right;
+    Point _look; // up is below 0, as on the screen
     PadButton? _waiting, _pointed;
 
     public event Action<PadButton>? PartClicked;
@@ -106,14 +107,15 @@ public sealed class PadView : Drawn
 
     static Geometry Box(double x, double y, double w, double h, double r) => new RectangleGeometry(new Rect(x, y, w, h), r, r);
     static Geometry Disc(Point c, double r) => new EllipseGeometry(new Rect(c.X - r, c.Y - r, 2 * r, 2 * r));
+    static bool IsLook(PadButton? b) => b is PadButton.LookUp or PadButton.LookDown or PadButton.LookLeft or PadButton.LookRight;
     static Part Round(PadButton b, string s, double x, double y) => new(b, s, Disc(new(x, y), 15), new(x, y), 13);
 
     public void Show(PadFrame f, Profile p, PadButton? waiting)
     {
-        ushort set = 0; foreach (var b in p.Buttons.Keys) set |= (ushort)b;
-        var now = (f.Buttons, set, f.Lx / 32767.0, f.Lt / 255.0, f.Rt / 255.0, waiting);
-        if (now == (_pressed, _set, _steer, _left, _right, _waiting)) return;
-        (_pressed, _set, _steer, _left, _right, _waiting) = now;
+        uint set = 0; foreach (var b in p.Buttons.Keys) set |= (uint)b;
+        var now = ((uint)f.Buttons, set, f.Lx / 32767.0, new Point(f.Rx / 32767.0, f.Ry / -32767.0), f.Lt / 255.0, f.Rt / 255.0, waiting);
+        if (now == (_pressed, _set, _steer, _look, _left, _right, _waiting)) return;
+        (_pressed, _set, _steer, _look, _left, _right, _waiting) = now;
         InvalidateVisual();
     }
 
@@ -170,18 +172,20 @@ public sealed class PadView : Drawn
         }
         Trigger(LeftTrigger, _left, "LT"); Trigger(RightTrigger, _right, "RT");
         dc.DrawGeometry(body, pen, Body);
-        dc.DrawEllipse(hollow, pen, LeftStick, 32, 32); dc.DrawEllipse(hollow, pen, RightStick, 32, 32);
+        Pen Waiting() => new(active, 3.5, new DashStyle([1.5, 1], 0));
+        dc.DrawEllipse(hollow, pen, LeftStick, 32, 32);
+        dc.DrawEllipse(hollow, IsLook(_waiting) ? Waiting() : IsLook(_pointed) ? new Pen(text, 3) : pen, RightStick, 32, 32);
         dc.DrawEllipse(null, pen, new(220, 102), 12, 12); // the middle button, which WheelPad does not use
 
         foreach (var p in Parts)
         {
-            bool on = (_pressed & (ushort)p.Button) != 0, set = (_set & (ushort)p.Button) != 0;
-            double move = p.Button == PadButton.L3 ? _steer * StickTravel : 0;
-            using var moved = dc.PushTransform(Matrix.CreateTranslation(move, 0));
-            var edge = _waiting == p.Button ? new Pen(active, 3.5, new DashStyle([1.5, 1], 0)) : _pointed == p.Button ? new Pen(text, 3) : set ? pen : new Pen(line, 1.5, DashStyle.Dash);
+            bool on = (_pressed & (uint)p.Button) != 0, set = (_set & (uint)p.Button) != 0;
+            Point stick = p.Button == PadButton.L3 ? new(_steer, 0) : p.Button == PadButton.R3 ? _look : default;
+            using var moved = dc.PushTransform(Matrix.CreateTranslation(stick.X * StickTravel, stick.Y * StickTravel));
+            var edge = _waiting == p.Button ? Waiting() : _pointed == p.Button ? new Pen(text, 3) : set ? pen : new Pen(line, 1.5, DashStyle.Dash);
             dc.DrawGeometry(on ? active : set ? part : hollow, edge, p.Shape);
             Text(p.Label, p.Center, p.Size, on ? onActive : text);
-            if (p.Button == PadButton.L3 && _steer != 0) dc.DrawEllipse(null, new Pen(active, 3), p.Center, 23, 23);
+            if (stick != default) dc.DrawEllipse(null, new Pen(active, 3), p.Center, 23, 23);
         }
     }
 }
