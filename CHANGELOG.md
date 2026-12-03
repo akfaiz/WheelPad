@@ -20,6 +20,7 @@ What changed in WheelPad, newest first. It follows [Keep a Changelog](https://ke
 - Colors: same as Windows, light or dark.
 - Camera look: wheel buttons can push the right stick up, down, left and right.
 - Warnings about the wheel's own force settings: reversed force and 0% strength.
+- The Guide button (the Xbox logo).
 - Language: same as Windows, English or Bahasa Indonesia.
 - A line that says what to do next, and a **Not saved** label.
 - Live graphs for steering and pedals.

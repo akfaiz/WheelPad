@@ -3,7 +3,7 @@ namespace WheelPad;
 /// <summary>Sets controller buttons by pressing wheel buttons: one of them, or all of them in order. No window code.</summary>
 public sealed class ButtonSetup
 {
-    public static readonly IReadOnlyList<PadButton> Order = [PadButton.LB, PadButton.RB, PadButton.A, PadButton.B, PadButton.X, PadButton.Y, PadButton.Back, PadButton.Start, PadButton.DpadUp, PadButton.DpadDown, PadButton.DpadLeft, PadButton.DpadRight, PadButton.L3, PadButton.R3, PadButton.LookUp, PadButton.LookDown, PadButton.LookLeft, PadButton.LookRight];
+    public static readonly IReadOnlyList<PadButton> Order = [PadButton.LB, PadButton.RB, PadButton.A, PadButton.B, PadButton.X, PadButton.Y, PadButton.Back, PadButton.Start, PadButton.Guide, PadButton.DpadUp, PadButton.DpadDown, PadButton.DpadLeft, PadButton.DpadRight, PadButton.L3, PadButton.R3, PadButton.LookUp, PadButton.LookDown, PadButton.LookLeft, PadButton.LookRight];
     const double BounceMs = 300; // a button that bounces must not be set twice
 
     readonly Queue<PadButton> _rest = []; // the rest of "set all"

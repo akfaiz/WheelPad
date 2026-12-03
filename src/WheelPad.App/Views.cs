@@ -90,6 +90,7 @@ public sealed class PadView : Drawn
         new(PadButton.LB, "LB", Box(74, 48, 92, 24, 10), new(120, 60)), new(PadButton.RB, "RB", Box(274, 48, 92, 24, 10), new(320, 60)),
         Round(PadButton.Y, "Y", 316, 106), Round(PadButton.B, "B", 344, 134), Round(PadButton.A, "A", 316, 162), Round(PadButton.X, "X", 288, 134),
         new(PadButton.Back, "Back", Box(172, 124, 36, 20, 10), new(190, 134), 10), new(PadButton.Start, "Start", Box(230, 124, 36, 20, 10), new(248, 134), 10),
+        new(PadButton.Guide, "G", Disc(new(220, 102), 13), new(220, 102)),
         new(PadButton.L3, "L3", Disc(LeftStick, 20), LeftStick), new(PadButton.R3, "R3", Disc(RightStick, 20), RightStick),
         new(PadButton.DpadUp, "▲", Box(160, 168, 22, 22, 4), new(171, 179), 10), new(PadButton.DpadDown, "▼", Box(160, 210, 22, 22, 4), new(171, 221), 10),
         new(PadButton.DpadLeft, "◀", Box(139, 189, 22, 22, 4), new(150, 200), 10), new(PadButton.DpadRight, "▶", Box(181, 189, 22, 22, 4), new(192, 200), 10),
@@ -175,7 +176,6 @@ public sealed class PadView : Drawn
         Pen Waiting() => new(active, 3.5, new DashStyle([1.5, 1], 0));
         dc.DrawEllipse(hollow, pen, LeftStick, 32, 32);
         dc.DrawEllipse(hollow, IsLook(_waiting) ? Waiting() : IsLook(_pointed) ? new Pen(text, 3) : pen, RightStick, 32, 32);
-        dc.DrawEllipse(null, pen, new(220, 102), 12, 12); // the middle button, which WheelPad does not use
 
         foreach (var p in Parts)
         {

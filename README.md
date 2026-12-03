@@ -66,6 +66,8 @@ Gas is the right trigger and brake is the left trigger.
 
 **Look up, down, left and right** on the **Buttons** page let wheel buttons push the right stick. Most games use it to move the camera. It always pushes fully. To use the wheel's D-pad for this, also clear the D-pad rows, or the game gets both.
 
+**Guide** is the Xbox logo button. Windows and Steam may use it, but most games can't see it.
+
 **The picture of the controller** shows what the game gets. Orange parts are active now. Parts with a dashed edge are not set.
 
 **Pause:** press **Ctrl+Alt+P**, even while a game is in front. Every input is released and forces turn off. Press it again to resume. Forces stay off until you turn them on. If you resume while pressing the gas, the car speeds up.

@@ -133,7 +133,7 @@ static class Host
         var b = HMButton.None;
         void Map(int bit, HMButton m) { if ((f.Buttons & bit) != 0) b |= m; }
         Map(0x0010, HMButton.Start); Map(0x0020, HMButton.Back); Map(0x0040, HMButton.LeftStick); Map(0x0080, HMButton.RightStick);
-        Map(0x0100, HMButton.LeftBumper); Map(0x0200, HMButton.RightBumper);
+        Map(0x0100, HMButton.LeftBumper); Map(0x0200, HMButton.RightBumper); Map(0x0400, HMButton.Guide);
         Map(0x1000, HMButton.A); Map(0x2000, HMButton.B); Map(0x4000, HMButton.X); Map(0x8000, HMButton.Y);
 
         bool u = (f.Buttons & 1) != 0, d = (f.Buttons & 2) != 0, l = (f.Buttons & 4) != 0, r = (f.Buttons & 8) != 0;

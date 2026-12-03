@@ -128,7 +128,7 @@ public partial class MainWindow : Window
     void BuildButtons()
     {
         AddFixedRow(LeftRows, true, () => "LT", () => T($"Brake pedal")); AddFixedRow(RightRows, false, () => "RT", () => T($"Gas pedal"));
-        AddRow(LeftRows, true, PadButton.LB); AddRow(LeftRows, true, PadButton.Back); AddFixedRow(LeftRows, true, () => T($"Left stick"), () => T($"Steering wheel")); AddRow(LeftRows, true, PadButton.L3);
+        AddRow(LeftRows, true, PadButton.LB); AddRow(LeftRows, true, PadButton.Back); AddRow(LeftRows, true, PadButton.Guide); AddFixedRow(LeftRows, true, () => T($"Left stick"), () => T($"Steering wheel")); AddRow(LeftRows, true, PadButton.L3);
         foreach (var b in new[] { PadButton.DpadUp, PadButton.DpadLeft, PadButton.DpadRight, PadButton.DpadDown }) AddRow(LeftRows, true, b);
         foreach (var b in new[] { PadButton.RB, PadButton.Start, PadButton.Y, PadButton.X, PadButton.B, PadButton.A, PadButton.R3, PadButton.LookUp, PadButton.LookLeft, PadButton.LookRight, PadButton.LookDown }) AddRow(RightRows, false, b);
         PadPicture.PartClicked += StartMap;
