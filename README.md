@@ -24,7 +24,7 @@ WheelPad makes a Moza steering wheel look like an Xbox 360 controller, so you ca
 
 ## Install
 
-**There is no public setup file yet.** [Build it yourself](#for-developers), then:
+**There is no public setup file yet.** [Build it yourself](CONTRIBUTING.md#build), then:
 
 1. Run `WheelPad-Setup-0.1.0.msi`.
 2. Read the notice, tick the box, and click **Install**.
@@ -111,23 +111,7 @@ Your profiles and logs stay. Delete `%APPDATA%\WheelPad` and `%LOCALAPPDATA%\Whe
 
 ## For developers
 
-You need the .NET 10 SDK and PowerShell 7. The Moza files are in `lib/MozaSDK`.
-
-```powershell
-pwsh build.ps1                      # tests and builds into dist
-pwsh installer\build-installer.ps1  # builds the setup file into installer\out
-dist\WheelPad.exe --sim             # runs with a pretend wheel
-dotnet run --project tools\IconMaker -- assets   # draws the icon again
-```
-
-| Folder | What it has |
-|---|---|
-| `src/WheelPad.Core` | Mapping, profiles and force limits |
-| `src/WheelPad.Moza` | Wheel reading and motor control |
-| `src/WheelPad.PadHost` | Fake controller and its watcher. Runs as administrator |
-| `src/WheelPad.App` | The window, made with Avalonia |
-| `tests` | Automatic tests |
-| `spike` | Small test programs |
+See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## License
 
