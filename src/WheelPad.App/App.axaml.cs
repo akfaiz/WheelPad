@@ -1,22 +1,26 @@
-using System.Windows;
+using Avalonia;
+using Avalonia.Controls.ApplicationLifetimes;
+using Avalonia.Markup.Xaml;
 
 namespace WheelPad;
 
 public partial class App : Application
 {
-    Mutex? _one;
+    public override void Initialize() => AvaloniaXamlLoader.Load(this);
 
-    protected override void OnStartup(StartupEventArgs e)
+    public override void OnFrameworkInitializationCompleted()
     {
-        base.OnStartup(e);
-        _one = new Mutex(true, @"Local\WheelPad.App", out bool first);
-        if (!first) { MessageBox.Show("WheelPad is already open.", "WheelPad"); Shutdown(); return; }
-        bool sim = e.Args.Contains("--sim");
-        IWheelInput wheel;
-        try { wheel = sim ? new SimWheel() : new MozaWheelInput(); }
-        catch (Exception x) { wheel = new BrokenWheel("not working. Install Microsoft Visual C++ 2015-2022 (x64), or reinstall WheelPad. Then open it again. Details: " + x.Message); }
-        int i = Array.IndexOf(e.Args, "--shot");
-        new MainWindow(wheel, sim, i >= 0 && i + 1 < e.Args.Length ? e.Args[i + 1] : null, e.Args.Contains("--start")).Show();
+        if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
+        {
+            string[] args = desktop.Args ?? [];
+            bool sim = args.Contains("--sim");
+            IWheelInput wheel;
+            try { wheel = sim ? new SimWheel() : new MozaWheelInput(); }
+            catch (Exception x) { wheel = new BrokenWheel("not working. Install Microsoft Visual C++ 2015-2022 (x64), or reinstall WheelPad. Then open it again. Details: " + x.Message); }
+            int i = Array.IndexOf(args, "--shot");
+            desktop.MainWindow = new MainWindow(wheel, sim, i >= 0 && i + 1 < args.Length ? args[i + 1] : null, args.Contains("--start"));
+        }
+        base.OnFrameworkInitializationCompleted();
     }
 }
 

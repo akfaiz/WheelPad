@@ -1,16 +1,20 @@
 using System.Diagnostics;
-using System.IO;
 using System.Runtime.InteropServices;
-using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Media;
-using System.Windows.Media.Imaging;
-using System.Windows.Threading;
+using Avalonia;
+using Avalonia.Automation;
+using Avalonia.Controls;
+using Avalonia.Interactivity;
+using Avalonia.Layout;
+using Avalonia.Media;
+using Avalonia.Media.Imaging;
+using Avalonia.Platform.Storage;
+using Avalonia.Threading;
 
 namespace WheelPad;
 
 public partial class MainWindow : Window
 {
+    readonly nint _hwnd;
     readonly Engine _engine;
     readonly PadClient _pad = new();
     readonly IWheelForce _motor;
@@ -36,9 +40,10 @@ public partial class MainWindow : Window
     public MainWindow(IWheelInput wheel, bool sim, string? shot, bool start)
     {
         InitializeComponent();
+        _hwnd = TryGetPlatformHandle()!.Handle;
         if (sim) Title = "WheelPad (simulated wheel)";
         _engine = new Engine(wheel);
-        _motor = wheel is MozaWheelInput ? new DirectInputForce(new System.Windows.Interop.WindowInteropHelper(this).EnsureHandle()) : new NoForce();
+        _motor = wheel is MozaWheelInput ? new DirectInputForce(_hwnd) : new NoForce();
         _force = new ForceController(_motor);
         _realWheel = wheel is MozaWheelInput;
         _limit = new LimitKeeper(_realWheel ? new MozaSettings() : new SimLimit(), _realWheel
@@ -65,27 +70,26 @@ public partial class MainWindow : Window
         if (_store.Problems.Count > 0) Message.Text = "Could not read: " + string.Join(", ", _store.Problems);
 
         _pad.Vibration += (l, r) => { _vibL = l; _vibR = r; };
-        _engine.Pressed += i => Dispatcher.BeginInvoke(() => OnPressed(i));
+        _engine.Pressed += i => Dispatcher.UIThread.Post(() => OnPressed(i));
         _engine.Start();
         _ui.Tick += (_, _) => UpdateLive(); _ui.Start();
         _autoTimer.Tick += (_, _) => AutoSwitch(); _autoTimer.Start();
         _limitTimer.Tick += (_, _) => LimitTick(); if (shot is null) _limitTimer.Start();
-        var hwnd = new System.Windows.Interop.WindowInteropHelper(this).EnsureHandle();
-        System.Windows.Interop.HwndSource.FromHwnd(hwnd)!.AddHook((nint h, int msg, nint w, nint l, ref bool handled) => { if (msg == 0x0312 && w == PauseKeyId) { handled = true; TogglePause(); } return 0; });
-        if (!RegisterHotKey(hwnd, PauseKeyId, 0x4000 | 0x0002 | 0x0001, 'P')) PauseButton.Content = "Pause"; // another program uses the keys
-        Closed += (_, _) => UnregisterHotKey(hwnd, PauseKeyId);
-        NameBox.TextChanged += (_, _) => { if (!_loading) MarkUnsaved(); };
-        GameBox.TextChanged += (_, _) => { if (!_loading) MarkUnsaved(); };
+        Win32Properties.AddWndProcHookCallback(this, (nint h, uint msg, nint w, nint l, ref bool handled) => { if (msg == 0x0312 && w == PauseKeyId) { handled = true; TogglePause(); } return 0; });
+        if (!RegisterHotKey(_hwnd, PauseKeyId, 0x4000 | 0x0002 | 0x0001, 'P')) PauseButton.Content = "Pause"; // another program uses the keys
+        Closed += (_, _) => UnregisterHotKey(_hwnd, PauseKeyId);
+        // Not TextChanged: it comes later, when _loading is already false.
+        foreach (var box in new[] { NameBox, GameBox }) box.PropertyChanged += (_, e) => { if (e.Property == TextBox.TextProperty && !_loading) MarkUnsaved(); };
         Closing += (_, e) =>
         {
+            StopForces("Forces are off."); // while the window still exists, and never left on behind a question
             if (_unsaved.Count == 0 || shot is not null) return;
-            StopForces("Forces are off."); // never leave the motor on behind a question
-            var r = MessageBox.Show(this, $"Not saved: {UnsavedNames()}.\n\nSave before closing?", "WheelPad", MessageBoxButton.YesNoCancel);
-            e.Cancel = r == MessageBoxResult.Cancel || (r == MessageBoxResult.Yes && !SaveAll()); // stay open if saving failed
+            var r = Ask.OrCancel(_hwnd, $"Not saved: {UnsavedNames()}.\n\nSave before closing?");
+            e.Cancel = r is not (Answer.Yes or Answer.No) || (r == Answer.Yes && !SaveAll()); // stay open if saving failed
         };
         Closed += (_, _) => { _reconnect?.Cancel(); _ui.Stop(); _autoTimer.Stop(); _limitTimer.Stop(); _force.Disable(); RestoreLimitNow(); _motor.Dispose(); _engine.Dispose(); _pad.Dispose(); };
-        if (start) Loaded += async (_, _) => await StartAsync();
-        if (shot is not null) Loaded += async (_, _) => { await Task.Delay(start ? 15000 : 1500); Shot(shot); Close(); };
+        if (start) Opened += async (_, _) => await StartAsync();
+        if (shot is not null) Opened += async (_, _) => { await Task.Delay(start ? 15000 : 1500); Shot(shot); Close(); };
     }
 
     // ---- layout helpers ----
@@ -93,34 +97,31 @@ public partial class MainWindow : Window
 
     (ProgressBar, TextBlock) AddLive(string name)
     {
-        var bar = new ProgressBar { Height = 14, Minimum = name == "Steering" ? -1 : 0, Maximum = 1, BorderThickness = new(1) };
-        // Not the accent color: it can look the same as the empty part.
-        bar.SetResourceReference(ForegroundProperty, "TextFillColorPrimaryBrush");
-        bar.SetResourceReference(BackgroundProperty, "ControlFillColorDefaultBrush");
-        bar.SetResourceReference(BorderBrushProperty, "ControlStrongStrokeColorDefaultBrush");
-        System.Windows.Automation.AutomationProperties.SetName(bar, name);
-        var t = new TextBlock { Style = (Style)FindResource("V"), Width = 80 };
+        var bar = new ProgressBar { Minimum = name == "Steering" ? -1 : 0, Maximum = 1 };
+        AutomationProperties.SetName(bar, name);
+        var t = new TextBlock { Classes = { "v" }, Width = 80 };
         AddLiveRow(name, bar, t);
         return (bar, t);
     }
 
     TextBlock AddInfo(string name) { var t = new TextBlock { Text = "-", TextWrapping = TextWrapping.Wrap }; AddLiveRow(name, t, null); return t; }
 
-    void AddLiveRow(string name, UIElement mid, UIElement? right)
+    void AddLiveRow(string name, Control mid, Control? right)
     {
         if (Live.ColumnDefinitions.Count == 0) { Live.ColumnDefinitions.Add(new() { Width = new(140) }); Live.ColumnDefinitions.Add(new()); Live.ColumnDefinitions.Add(new() { Width = GridLength.Auto }); }
-        int r = Live.RowDefinitions.Count; Live.RowDefinitions.Add(new() { MinHeight = 28 });
-        void Put(UIElement e, int c) { Grid.SetRow(e, r); Grid.SetColumn(e, c); if (e is FrameworkElement f) f.VerticalAlignment = VerticalAlignment.Center; Live.Children.Add(e); }
+        int r = Live.RowDefinitions.Count; Live.RowDefinitions.Add(new() { Height = GridLength.Auto, MinHeight = 28 });
+        void Put(Control e, int c) { Grid.SetRow(e, r); Grid.SetColumn(e, c); e.VerticalAlignment = VerticalAlignment.Center; Live.Children.Add(e); }
         Put(new TextBlock { Text = name }, 0); Put(mid, 1); if (right is not null) Put(right, 2); else Grid.SetColumnSpan(mid, 2);
     }
 
     void AddSlider(Panel panel, string name, double min, double max, double step, string fmt, Func<Profile, double> get, Action<Profile, double> set, string tip)
     {
-        var g = new Grid { Margin = new(0, 2, 0, 2), ToolTip = tip };
+        var g = new Grid { Margin = new(0, 2, 0, 2) };
+        ToolTip.SetTip(g, tip);
         g.ColumnDefinitions.Add(new() { Width = new(140) }); g.ColumnDefinitions.Add(new()); g.ColumnDefinitions.Add(new() { Width = GridLength.Auto });
         var s = new Slider { Minimum = min, Maximum = max, TickFrequency = step, IsSnapToTickEnabled = true, SmallChange = step, LargeChange = step * 5, VerticalAlignment = VerticalAlignment.Center };
-        System.Windows.Automation.AutomationProperties.SetName(s, name);
-        var v = new TextBlock { Style = (Style)FindResource("V") };
+        AutomationProperties.SetName(s, name); AutomationProperties.SetHelpText(s, tip);
+        var v = new TextBlock { Classes = { "v" } };
         Grid.SetColumn(s, 1); Grid.SetColumn(v, 2);
         g.Children.Add(new TextBlock { Text = name, VerticalAlignment = VerticalAlignment.Center }); g.Children.Add(s); g.Children.Add(v);
         s.ValueChanged += (_, e) => { v.Text = e.NewValue.ToString(fmt); if (!_loading) Edit(p => set(p, e.NewValue)); };
@@ -140,10 +141,10 @@ public partial class MainWindow : Window
             var text = new TextBlock { VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
             var setB = new Button { Content = "Set", VerticalAlignment = VerticalAlignment.Center };
             var clr = new Button { Content = "Clear", VerticalAlignment = VerticalAlignment.Center, Margin = new(6, 0, 0, 0) };
-            System.Windows.Automation.AutomationProperties.SetName(setB, "Set " + label); System.Windows.Automation.AutomationProperties.SetName(clr, "Clear " + label);
+            AutomationProperties.SetName(setB, "Set " + label); AutomationProperties.SetName(clr, "Clear " + label);
             setB.Click += (_, _) => { _waiting = _waiting == b ? null : b; RefreshButtons(); Message.Text = _waiting is null ? "" : $"Press the wheel button you want for {label}. Click Set again to cancel."; };
             clr.Click += (_, _) => { _waiting = null; Edit(p => { var d = new Dictionary<PadButton, int>(p.Buttons); d.Remove(b); p.Buttons = d; }); RefreshButtons(); };
-            UIElement[] row = [new TextBlock { Text = label, VerticalAlignment = VerticalAlignment.Center }, text, setB, clr];
+            Control[] row = [new TextBlock { Text = label, VerticalAlignment = VerticalAlignment.Center }, text, setB, clr];
             for (int c = 0; c < row.Length; c++) { Grid.SetRow(row[c], r); Grid.SetColumn(row[c], c); ButtonGrid.Children.Add(row[c]); }
             _mapText[b] = text;
         }
@@ -165,7 +166,7 @@ public partial class MainWindow : Window
     }
 
     // ---- profiles ----
-    void MarkUnsaved() => _unsaved[_cur] = (NameBox.Text, GameBox.Text);
+    void MarkUnsaved() => _unsaved[_cur] = (NameBox.Text ?? "", GameBox.Text ?? "");
     string UnsavedNames() => string.Join(", ", _unsaved.Keys.Select(p => p.Name));
 
     void Edit(Action<Profile> change) { change(_cur); MarkUnsaved(); Message.Text = "Changes are active now. Click Save to keep them."; }
@@ -231,11 +232,11 @@ public partial class MainWindow : Window
 
     bool NameTaken(string name, Profile? except) => _profiles.Any(p => p != except && _store.SameFile(p.Name, name));
 
-    void Browse_Click(object s, RoutedEventArgs e)
+    async void Browse_Click(object s, RoutedEventArgs e)
     {
-        var d = new Microsoft.Win32.OpenFileDialog { Title = "Pick the game (not its launcher)", Filter = "Programs (*.exe)|*.exe", CheckFileExists = true };
-        if (d.ShowDialog(this) != true) return;
-        GameBox.Text = Path.GetFileNameWithoutExtension(d.FileName);
+        var files = await StorageProvider.OpenFilePickerAsync(new() { Title = "Pick the game (not its launcher)", FileTypeFilter = [new("Programs (*.exe)") { Patterns = ["*.exe"] }] });
+        if (files.Count == 0) return;
+        GameBox.Text = Path.GetFileNameWithoutExtension(files[0].Name);
         Message.Text = $"{GameBox.Text} chosen. Click Save to keep it.";
     }
 
@@ -252,7 +253,7 @@ public partial class MainWindow : Window
 
     void Delete_Click(object s, RoutedEventArgs e)
     {
-        if (MessageBox.Show(this, $"Delete the profile \"{_cur.Name}\"?", "WheelPad", MessageBoxButton.YesNo) != MessageBoxResult.Yes) return;
+        if (!Ask.Question(_hwnd, $"Delete the profile \"{_cur.Name}\"?")) return;
         Try(() =>
         {
             _store.Delete(_cur.Name); _profiles.Remove(_cur); _unsaved.Remove(_cur);
@@ -262,7 +263,7 @@ public partial class MainWindow : Window
     }
 
     void Try(Action a) { try { a(); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { Message.Text = "Could not save: " + e.Message; } }
-    // The boxes use Checked and Unchecked, because a screen reader can change a box without a click.
+    // The boxes do not use Click, because a screen reader can change a box without a click.
     void Invert_Changed(object s, RoutedEventArgs e) { if (!_loading) Edit(p => p.InvertSteering = InvertBox.IsChecked == true); }
 
     void AutoSwitch()
@@ -277,14 +278,13 @@ public partial class MainWindow : Window
     // ---- forces ----
     bool _asking; // a question is open, so the box is ticked before forces are on
 
-    void Force_Checked(object s, RoutedEventArgs e)
+    void Force_Changed(object s, RoutedEventArgs e)
     {
+        if (ForceBox.IsChecked != true) { if (_force.Enabled) StopForces("Forces are off."); return; }
         if (_asking) return;
         _asking = true;
-        Dispatcher.BeginInvoke(AskForces); // later, so a screen reader is not held up by the question
+        Dispatcher.UIThread.Post(AskForces); // later, so a screen reader is not held up by the question
     }
-
-    void Force_Unchecked(object s, RoutedEventArgs e) { if (_force.Enabled) StopForces("Forces are off."); }
 
     void AskForces()
     {
@@ -292,7 +292,7 @@ public partial class MainWindow : Window
         {
             if (_engine.Paused) { ForceBox.IsChecked = false; Message.Text = "WheelPad is paused. Resume first."; return; }
             string hands = _hands == false ? "\n\nHands-off protection is OFF in Pit House." : "";
-            bool yes = MessageBox.Show(this, "The wheel can move by itself. Keep fingers out of the spokes and hold the rim lightly." + hands + "\n\nTurn on wheel forces?", "WheelPad", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) == MessageBoxResult.Yes;
+            bool yes = Ask.Careful(_hwnd, "The wheel can move by itself. Keep fingers out of the spokes and hold the rim lightly." + hands + "\n\nTurn on wheel forces?");
             // Pausing while the question is open clears the box. Then Yes must not turn forces on.
             if (yes && !_engine.Paused && ForceBox.IsChecked == true) { _force.Enable(); Message.Text = "Forces are on."; }
             else ForceBox.IsChecked = false;
@@ -324,20 +324,19 @@ public partial class MainWindow : Window
 
     bool _limitAsking;
 
-    void Limit_Unchecked(object s, RoutedEventArgs e) => _limitOn = false;
-
-    void Limit_Checked(object s, RoutedEventArgs e)
+    void Limit_Changed(object s, RoutedEventArgs e)
     {
+        if (LimitBox.IsChecked != true) { _limitOn = false; return; }
         if (_limitAsking) return;
         _limitAsking = true;
-        Dispatcher.BeginInvoke(AskLimit);
+        Dispatcher.UIThread.Post(AskLimit);
     }
 
     void AskLimit()
     {
         try
         {
-            bool yes = MessageBox.Show(this, "This changes a setting on your wheel: how far it can turn.\n\nWheelPad puts the old setting back when you turn this off or close WheelPad. If WheelPad crashes, it does that the next time it starts.\n\nHold the wheel near the middle. Continue?", "WheelPad", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) == MessageBoxResult.Yes;
+            bool yes = Ask.Careful(_hwnd, "This changes a setting on your wheel: how far it can turn.\n\nWheelPad puts the old setting back when you turn this off or close WheelPad. If WheelPad crashes, it does that the next time it starts.\n\nHold the wheel near the middle. Continue?");
             if (yes && LimitBox.IsChecked == true) { _limit.Reset(); _rangeSeen = 0; _limitOn = true; }
             else LimitBox.IsChecked = false;
         }
@@ -374,7 +373,7 @@ public partial class MainWindow : Window
     {
         if (_limit.Error is not null && _limitOn) { _limitOn = false; LimitBox.IsChecked = false; }
         string t = _limit.Error ?? _limit.Status;
-        LimitText.Text = t; LimitText.Visibility = t.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
+        LimitText.Text = t; LimitText.IsVisible = t.Length > 0;
     }
 
     void RestoreLimitNow()
@@ -439,8 +438,8 @@ public partial class MainWindow : Window
 
     void Shot(string path)
     {
-        var bmp = new RenderTargetBitmap((int)ActualWidth, (int)ActualHeight, 96, 96, PixelFormats.Pbgra32); var bg = new DrawingVisual(); using (var dc = bg.RenderOpen()) dc.DrawRectangle(new SolidColorBrush(Color.FromRgb(32, 32, 32)), null, new Rect(0, 0, ActualWidth, ActualHeight)); bmp.Render(bg); bmp.Render(this);
-        var enc = new PngBitmapEncoder(); enc.Frames.Add(BitmapFrame.Create(bmp)); using var fs = File.Create(path); enc.Save(fs);
+        using var bmp = new RenderTargetBitmap(new PixelSize((int)Bounds.Width, (int)Bounds.Height));
+        bmp.Render(this); bmp.Save(path, PngBitmapEncoderOptions.Default);
     }
 
     [DllImport("user32.dll")] static extern bool RegisterHotKey(nint h, int id, uint modifiers, uint key);

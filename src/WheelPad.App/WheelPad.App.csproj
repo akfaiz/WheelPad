@@ -2,15 +2,23 @@
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
     <TargetFramework>net10.0-windows</TargetFramework>
-    <UseWPF>true</UseWPF>
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
     <PlatformTarget>x64</PlatformTarget>
     <AssemblyName>WheelPad</AssemblyName>
     <ApplicationIcon>..\..\assets\wheelpad.ico</ApplicationIcon>
-    <NoWarn>$(NoWarn);WPF0001</NoWarn>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <!-- The window is never loaded from XAML text. -->
+    <NoWarn>$(NoWarn);AVLN3001</NoWarn>
+    <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
   </PropertyGroup>
   <ItemGroup>
-    <Resource Include="..\..\assets\wheelpad.ico" Link="wheelpad.ico" />
+    <AvaloniaResource Include="..\..\assets\wheelpad.ico" Link="wheelpad.ico" />
+    <PackageReference Include="Avalonia.Win32" Version="12.2.1" />
+    <PackageReference Include="Avalonia.Skia" Version="12.2.1" />
+    <PackageReference Include="Avalonia.HarfBuzz" Version="12.2.1" />
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="12.2.1" />
+    <!-- Only sends usage data to Avalonia when building, so it is left out. -->
+    <PackageReference Include="Avalonia.BuildServices" Version="12.0.0" ExcludeAssets="all" PrivateAssets="all" />
     <ProjectReference Include="..\WheelPad.Core\WheelPad.Core.csproj" />
     <ProjectReference Include="..\WheelPad.Moza\WheelPad.Moza.csproj" />
   </ItemGroup>

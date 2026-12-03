@@ -127,7 +127,7 @@ dotnet run --project tools\IconMaker -- assets   # draws the icon again
 | `src/WheelPad.Core` | Mapping, profiles and force limits |
 | `src/WheelPad.Moza` | Wheel reading and motor control |
 | `src/WheelPad.PadHost` | Fake controller and its watcher. Runs as administrator |
-| `src/WheelPad.App` | The window |
+| `src/WheelPad.App` | The window, made with Avalonia |
 | `tests` | Automatic tests |
 | `spike` | Small test programs |
 
@@ -139,6 +139,7 @@ WheelPad's own code is under the [MIT License](LICENSE). That license does not c
 |---|---|---|
 | [HIDMaestro](https://github.com/hifihedgehog/HIDMaestro) 2.4.2 | MIT, see [its license](lib/HIDMaestro/LICENSE) and [notices](lib/HIDMaestro/THIRD-PARTY-NOTICES.txt) | Yes |
 | [Vortice.DirectInput](https://github.com/amerkoleci/Vortice.Windows) 3.8.3 | MIT | No, NuGet downloads it |
+| [Avalonia](https://github.com/AvaloniaUI/Avalonia) 12.2.1 | MIT. Its parts SkiaSharp and HarfBuzzSharp are MIT, and ANGLE has its own license | No, NuGet downloads it |
 | Moza SDK 1.0.1.8 | **No license found.** Get it from Moza | No |
 
 WheelPad is not made or approved by Moza, Microsoft or any game company. All names belong to their owners.

@@ -1,0 +1,70 @@
+<Application x:Class="WheelPad.App" xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" RequestedThemeVariant="Default">
+  <Application.Resources>
+    <ResourceDictionary>
+      <Thickness x:Key="ButtonBorderThemeThickness">1</Thickness>
+      <!-- Quiet buttons. Sliders, ticks and the text box outline do not use the accent color: it can be too close to the background. -->
+      <ResourceDictionary.ThemeDictionaries>
+        <ResourceDictionary x:Key="Light">
+          <SolidColorBrush x:Key="ButtonBackground" Color="#FDFDFD"/>
+          <SolidColorBrush x:Key="ButtonBackgroundPointerOver" Color="#F0F0F0"/>
+          <SolidColorBrush x:Key="ButtonBackgroundPressed" Color="#E6E6E6"/>
+          <SolidColorBrush x:Key="ButtonBackgroundDisabled" Color="#F6F6F6"/>
+          <SolidColorBrush x:Key="ButtonBorderBrush" Color="#D0D0D0"/>
+          <SolidColorBrush x:Key="ButtonBorderBrushPointerOver" Color="#B0B0B0"/>
+          <SolidColorBrush x:Key="ButtonBorderBrushPressed" Color="#B0B0B0"/>
+          <SolidColorBrush x:Key="ButtonBorderBrushDisabled" Color="#E0E0E0"/>
+          <SolidColorBrush x:Key="SliderThumbBackground" Color="#1B1B1B"/>
+          <SolidColorBrush x:Key="SliderThumbBackgroundPointerOver" Color="#000000"/>
+          <SolidColorBrush x:Key="SliderThumbBackgroundPressed" Color="#4A4A4A"/>
+          <SolidColorBrush x:Key="SliderTrackValueFill" Color="#1B1B1B"/>
+          <SolidColorBrush x:Key="SliderTrackValueFillPointerOver" Color="#1B1B1B"/>
+          <SolidColorBrush x:Key="SliderTrackValueFillPressed" Color="#1B1B1B"/>
+          <SolidColorBrush x:Key="CheckBoxCheckBackgroundFillChecked" Color="#1B1B1B"/>
+          <SolidColorBrush x:Key="CheckBoxCheckBackgroundFillCheckedPointerOver" Color="#333333"/>
+          <SolidColorBrush x:Key="CheckBoxCheckBackgroundFillCheckedPressed" Color="#4A4A4A"/>
+          <SolidColorBrush x:Key="CheckBoxCheckBackgroundStrokeChecked" Color="#1B1B1B"/>
+          <SolidColorBrush x:Key="CheckBoxCheckBackgroundStrokeCheckedPointerOver" Color="#1B1B1B"/>
+          <SolidColorBrush x:Key="CheckBoxCheckBackgroundStrokeCheckedPressed" Color="#1B1B1B"/>
+          <SolidColorBrush x:Key="CheckBoxCheckGlyphForegroundChecked" Color="#FFFFFF"/>
+          <SolidColorBrush x:Key="CheckBoxCheckGlyphForegroundCheckedPointerOver" Color="#FFFFFF"/>
+          <SolidColorBrush x:Key="CheckBoxCheckGlyphForegroundCheckedPressed" Color="#FFFFFF"/>
+          <SolidColorBrush x:Key="TextControlBorderBrushFocused" Color="#000000"/>
+        </ResourceDictionary>
+        <ResourceDictionary x:Key="Dark">
+          <SolidColorBrush x:Key="ButtonBackground" Color="#2D2D2D"/>
+          <SolidColorBrush x:Key="ButtonBackgroundPointerOver" Color="#363636"/>
+          <SolidColorBrush x:Key="ButtonBackgroundPressed" Color="#272727"/>
+          <SolidColorBrush x:Key="ButtonBackgroundDisabled" Color="#282828"/>
+          <SolidColorBrush x:Key="ButtonBorderBrush" Color="#3A3A3A"/>
+          <SolidColorBrush x:Key="ButtonBorderBrushPointerOver" Color="#5A5A5A"/>
+          <SolidColorBrush x:Key="ButtonBorderBrushPressed" Color="#5A5A5A"/>
+          <SolidColorBrush x:Key="ButtonBorderBrushDisabled" Color="#303030"/>
+          <SolidColorBrush x:Key="SliderThumbBackground" Color="#E6E6E6"/>
+          <SolidColorBrush x:Key="SliderThumbBackgroundPointerOver" Color="#FFFFFF"/>
+          <SolidColorBrush x:Key="SliderThumbBackgroundPressed" Color="#BEBEBE"/>
+          <SolidColorBrush x:Key="SliderTrackValueFill" Color="#E6E6E6"/>
+          <SolidColorBrush x:Key="SliderTrackValueFillPointerOver" Color="#E6E6E6"/>
+          <SolidColorBrush x:Key="SliderTrackValueFillPressed" Color="#E6E6E6"/>
+          <SolidColorBrush x:Key="CheckBoxCheckBackgroundFillChecked" Color="#E6E6E6"/>
+          <SolidColorBrush x:Key="CheckBoxCheckBackgroundFillCheckedPointerOver" Color="#FFFFFF"/>
+          <SolidColorBrush x:Key="CheckBoxCheckBackgroundFillCheckedPressed" Color="#BEBEBE"/>
+          <SolidColorBrush x:Key="CheckBoxCheckBackgroundStrokeChecked" Color="#E6E6E6"/>
+          <SolidColorBrush x:Key="CheckBoxCheckBackgroundStrokeCheckedPointerOver" Color="#FFFFFF"/>
+          <SolidColorBrush x:Key="CheckBoxCheckBackgroundStrokeCheckedPressed" Color="#E6E6E6"/>
+          <SolidColorBrush x:Key="CheckBoxCheckGlyphForegroundChecked" Color="#000000"/>
+          <SolidColorBrush x:Key="CheckBoxCheckGlyphForegroundCheckedPointerOver" Color="#000000"/>
+          <SolidColorBrush x:Key="CheckBoxCheckGlyphForegroundCheckedPressed" Color="#000000"/>
+          <SolidColorBrush x:Key="TextControlBorderBrushFocused" Color="#FFFFFF"/>
+        </ResourceDictionary>
+      </ResourceDictionary.ThemeDictionaries>
+    </ResourceDictionary>
+  </Application.Resources>
+  <Application.Styles>
+    <FluentTheme>
+      <FluentTheme.Palettes>
+        <ColorPaletteResources x:Key="Light" RegionColor="#F3F3F3"/>
+        <ColorPaletteResources x:Key="Dark" RegionColor="#202020"/>
+      </FluentTheme.Palettes>
+    </FluentTheme>
+  </Application.Styles>
+</Application>
