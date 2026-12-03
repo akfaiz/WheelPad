@@ -4,21 +4,20 @@ using static mozaAPI.mozaAPI;
 namespace WheelPad;
 
 /// <summary>
-/// The only Moza settings WheelPad uses: it reads hands-off protection, and reads and sets the turning limit.
+/// The only Moza settings WheelPad uses: it reads hands-off protection, reversed force and force strength, and reads and sets the turning limit.
 /// Needs MozaWheelInput to have started the SDK. Calls can block.
 /// </summary>
 public sealed class MozaSettings : IWheelLimit
 {
-    /// <summary>True = on, false = off, null = the wheel did not say.</summary>
-    public static bool? HandsOffProtection()
+    delegate int Reader(ref ERRORCODE err);
+
+    public static MotorCheck Check() => new(MotorCheck.OnOff(Read(getMotorHandsOffProtection)), MotorCheck.OnOff(Read(getMotorFfbReverse)), MotorCheck.Percent(Read(getMotorFfbStrength)));
+
+    /// <summary>-1 if the wheel did not say.</summary>
+    static int Read(Reader get)
     {
-        try
-        {
-            var err = ERRORCODE.NORMAL;
-            int v = getMotorHandsOffProtection(ref err);
-            return err != ERRORCODE.NORMAL ? null : v switch { 0 => false, 1 => true, _ => null };
-        }
-        catch (Exception) { return null; } // the SDK can throw its own errors
+        try { var err = ERRORCODE.NORMAL; int v = get(ref err); return err == ERRORCODE.NORMAL ? v : -1; }
+        catch (Exception) { return -1; } // the SDK can throw its own errors
     }
 
     public (int Limit, int Game)? Get()

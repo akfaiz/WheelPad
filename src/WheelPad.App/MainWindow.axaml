@@ -92,7 +92,7 @@
         <StackPanel MaxWidth="720" HorizontalAlignment="Left">
           <TextBlock TextWrapping="Wrap" Text="{w:Tr 'The wheel can move by itself. Keep your fingers out of the spokes and stay close to its power switch.'}"/>
           <CheckBox x:Name="ForceBox" Margin="0,8,0,0" Content="{w:Tr 'Turn on wheel forces (always off when WheelPad starts)'}" IsCheckedChanged="Force_Changed"/>
-          <TextBlock x:Name="HandsText" TextWrapping="Wrap" Margin="0,6,0,10" ToolTip.Tip="{w:Tr 'A Moza safety setting. Change it in Pit House.'}"/>
+          <TextBlock x:Name="HandsText" TextWrapping="Wrap" Margin="0,6,0,10" ToolTip.Tip="{w:Tr 'Settings on the wheel itself. Change them in Pit House.'}"/>
           <StackPanel x:Name="ForcePanel"/>
           <TextBlock x:Name="VibText" Margin="0,8,0,0"/>
         </StackPanel>

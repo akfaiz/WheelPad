@@ -383,8 +383,8 @@ public partial class MainWindow : Window
         try
         {
             if (_engine.Paused) { ForceBox.IsChecked = false; Message.Text = T($"WheelPad is paused. Resume first."); return; }
-            string hands = _hands == false ? "\n\n" + T($"Hands-off protection is OFF in Pit House.") : "";
-            bool yes = Ask.Careful(_hwnd, T($"The wheel can move by itself. Keep fingers out of the spokes and hold the rim lightly.{hands}\n\nTurn on wheel forces?"));
+            string warnings = string.Concat(_motorCheck.Warnings().Select(x => "\n\n" + x));
+            bool yes = Ask.Careful(_hwnd, T($"The wheel can move by itself. Keep fingers out of the spokes and hold the rim lightly.{warnings}\n\nTurn on wheel forces?"));
             // Pausing while the question is open clears the box. Then Yes must not turn forces on.
             if (yes && !_engine.Paused && ForceBox.IsChecked == true) { _force.Enable(); Message.Text = _cur.CenterStrength + _cur.Smoothness + _cur.ShakeStrength > 0 ? T($"Forces are on.") : T($"Forces are on, but every strength is 0%. Raise one to feel it."); }
             else ForceBox.IsChecked = false;
@@ -409,7 +409,7 @@ public partial class MainWindow : Window
 
     // ---- wheel settings ----
     readonly DispatcherTimer _limitTimer = new() { Interval = TimeSpan.FromMilliseconds(300) };
-    bool? _hands;
+    MotorCheck _motorCheck = MotorCheck.Unknown;
     bool _limitBusy, _limitOn; // _limitOn only after the user answers Yes
     double _handsNext, _rangeSince;
     int _rangeSeen;
@@ -449,19 +449,24 @@ public partial class MainWindow : Window
         _limitBusy = true;
         try
         {
-            var hands = await Task.Run(() =>
+            var check = await Task.Run(() =>
             {
                 if (on && settled) _limit.Step(w.Connected, w.Angle, range);
                 else if (!on) _limit.Step(w.Connected, w.Angle, null);
-                return readHands ? MozaSettings.HandsOffProtection() : null;
+                return readHands ? MozaSettings.Check() : null;
             });
-            if (readHands) { _hands = hands; _handsNext = now + (hands is null ? 3000 : 10000); ShowHands(); }
+            if (check is not null) { _motorCheck = check; _handsNext = now + (check.HandsOff is null ? 3000 : 10000); ShowHands(); }
         }
         finally { _limitBusy = false; }
         ShowLimit();
     }
 
-    void ShowHands() => HandsText.Text = _hands switch { true => T($"Hands-off protection: on"), false => T($"Hands-off protection: OFF. Turn it on in Pit House before using forces."), _ => T($"Hands-off protection: unknown") };
+    void ShowHands()
+    {
+        string hands = _motorCheck.HandsOff switch { true => T($"Hands-off protection: on"), false => T($"Hands-off protection: OFF. Turn it on in Pit House before using forces."), _ => T($"Hands-off protection: unknown") };
+        string strength = _motorCheck.Strength is { } s ? T($"Force feedback strength in Pit House: {s}%") : T($"Force feedback strength in Pit House: unknown");
+        HandsText.Text = string.Join("\n", [hands, strength, .. (_motorCheck with { HandsOff = null }).Warnings()]); // the first line already tells about hands-off
+    }
 
     void ShowLimit()
     {

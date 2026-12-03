@@ -55,6 +55,7 @@ The window uses code-behind. There are no view models. Rules that don't need the
 |---|---|
 | `ProfileList` | Saves, copies and deletes profiles, and knows which are not saved |
 | `ButtonSetup` | The steps for setting buttons |
+| `MotorCheck` | Warns about the wheel's own motor settings |
 | `PadSession` | Starts, stops and reconnects the controller |
 | `Lang` | Finds each text in the chosen language. `IndonesianTexts` has the Indonesian ones |
 
@@ -134,7 +135,7 @@ The host sends back 2 bytes: left motor, right motor.
 |---|---|
 | Engine | Wheel reading, mapping and sending |
 | Window | The window, vibration from the pipe, forces (every 50 ms), and switching profiles for games (every 2 seconds) |
-| Background | The turning limit, hands-off protection and the wheel model, because the wheel can be slow to answer |
+| Background | The turning limit, the wheel's motor settings and the wheel model, because the wheel can be slow to answer |
 
 - The engine reads the current profile at any time. Replace `Profile.Buttons` with a new dictionary, never change it in place.
 - Call `DirectInputForce` and `PadSession` from the window's thread only.
