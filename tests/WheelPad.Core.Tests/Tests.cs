@@ -58,6 +58,20 @@ public class FrameAndProfileTests
         Assert.Equal(f, PadFrame.Read(b)); Assert.Equal(PadFrame.State, b[0]);
     }
 
+    [Theory] [InlineData("Dark", "Dark")] [InlineData("Pink", "System")]
+    public void SettingsSaveLoad(string theme, string want)
+    {
+        var f = Path.Combine(Tmp(), "a", "settings.json"); new AppSettings { Theme = theme }.Save(f);
+        Assert.Equal(want, AppSettings.Load(f).Theme);
+    }
+
+    [Fact]
+    public void BrokenSettingsAreNormalSettings()
+    {
+        var f = Path.Combine(Tmp(), "settings.json"); Assert.Equal("System", AppSettings.Load(f).Theme);
+        File.WriteAllText(f, "{oops"); Assert.Equal("System", AppSettings.Load(f).Theme);
+    }
+
     static string Tmp() => Directory.CreateTempSubdirectory("wp").FullName;
 
     [Fact]

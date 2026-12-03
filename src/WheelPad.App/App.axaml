@@ -4,7 +4,18 @@
       <Thickness x:Key="ButtonBorderThemeThickness">1</Thickness>
       <!-- Quiet buttons. Sliders, ticks and the text box outline do not use the accent color: it can be too close to the background. -->
       <ResourceDictionary.ThemeDictionaries>
+        <!-- Orange is the icon's color. It means "active now" or "the main button". -->
         <ResourceDictionary x:Key="Light">
+          <SolidColorBrush x:Key="ActiveBrush" Color="#C2410C"/>
+          <SolidColorBrush x:Key="ActiveHoverBrush" Color="#A83809"/>
+          <SolidColorBrush x:Key="OnActiveBrush" Color="#FFFFFF"/>
+          <SolidColorBrush x:Key="PadBody" Color="#E2E2E2"/>
+          <SolidColorBrush x:Key="PadPart" Color="#FDFDFD"/>
+          <SolidColorBrush x:Key="PadHollow" Color="#EDEDED"/>
+          <SolidColorBrush x:Key="PadLine" Color="#767676"/>
+          <SolidColorBrush x:Key="PadText" Color="#1B1B1B"/>
+          <SolidColorBrush x:Key="QuietText" Color="#555555"/>
+          <SolidColorBrush x:Key="TabItemHeaderSelectedPipeFill" Color="#C2410C"/>
           <SolidColorBrush x:Key="ButtonBackground" Color="#FDFDFD"/>
           <SolidColorBrush x:Key="ButtonBackgroundPointerOver" Color="#F0F0F0"/>
           <SolidColorBrush x:Key="ButtonBackgroundPressed" Color="#E6E6E6"/>
@@ -31,6 +42,16 @@
           <SolidColorBrush x:Key="TextControlBorderBrushFocused" Color="#000000"/>
         </ResourceDictionary>
         <ResourceDictionary x:Key="Dark">
+          <SolidColorBrush x:Key="ActiveBrush" Color="#FF6B2C"/>
+          <SolidColorBrush x:Key="ActiveHoverBrush" Color="#FF8A57"/>
+          <SolidColorBrush x:Key="OnActiveBrush" Color="#16211F"/>
+          <SolidColorBrush x:Key="PadBody" Color="#333333"/>
+          <SolidColorBrush x:Key="PadPart" Color="#4A4A4A"/>
+          <SolidColorBrush x:Key="PadHollow" Color="#262626"/>
+          <SolidColorBrush x:Key="PadLine" Color="#8F8F8F"/>
+          <SolidColorBrush x:Key="PadText" Color="#F2F2F2"/>
+          <SolidColorBrush x:Key="QuietText" Color="#B8B8B8"/>
+          <SolidColorBrush x:Key="TabItemHeaderSelectedPipeFill" Color="#FF6B2C"/>
           <SolidColorBrush x:Key="ButtonBackground" Color="#2D2D2D"/>
           <SolidColorBrush x:Key="ButtonBackgroundPointerOver" Color="#363636"/>
           <SolidColorBrush x:Key="ButtonBackgroundPressed" Color="#272727"/>

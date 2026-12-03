@@ -8,6 +8,7 @@ using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Avalonia.Platform.Storage;
+using Avalonia.Styling;
 using Avalonia.Threading;
 
 namespace WheelPad;
@@ -19,21 +20,20 @@ public partial class MainWindow : Window
     readonly PadClient _pad = new();
     readonly IWheelForce _motor;
     readonly LimitKeeper _limit;
-    readonly bool _realWheel;
+    readonly bool _realWheel, _brokenWheel;
     readonly ForceController _force;
     readonly Stopwatch _clock = Stopwatch.StartNew();
     readonly ProfileStore _store = new(ProfileStore.DefaultDir);
     readonly DispatcherTimer _ui = new() { Interval = TimeSpan.FromMilliseconds(50) };
     readonly DispatcherTimer _autoTimer = new() { Interval = TimeSpan.FromSeconds(2) };
     readonly List<Action<Profile>> _refresh = [];
-    readonly Dictionary<PadButton, TextBlock> _mapText = [];
-    readonly (ProgressBar Bar, TextBlock Text)[] _live;
+    readonly Dictionary<PadButton, MapRow> _rows = [];
+    readonly AppSettings _settings = AppSettings.Load(AppSettings.DefaultFile);
     List<Profile> _profiles = [];
     Profile _cur = new();
     // Changed profiles, with the text typed for each one. Kept until saved, even after switching to another profile.
     readonly Dictionary<Profile, (string Name, string Game)> _unsaved = [];
-    PadButton? _waiting;
-    bool _loading, _busy, _running;
+    bool _loading, _busy, _running, _pauseKeys;
     string _autoGame = "";
     byte _vibL, _vibR;
 
@@ -45,21 +45,20 @@ public partial class MainWindow : Window
         _engine = new Engine(wheel);
         _motor = wheel is MozaWheelInput ? new DirectInputForce(_hwnd) : new NoForce();
         _force = new ForceController(_motor);
-        _realWheel = wheel is MozaWheelInput;
+        _realWheel = wheel is MozaWheelInput; _brokenWheel = wheel is BrokenWheel;
         _limit = new LimitKeeper(_realWheel ? new MozaSettings() : new SimLimit(), _realWheel
             ? Path.Combine(Path.GetDirectoryName(PadClient.LogDir)!, "wheel-limit.json")
             : Path.Combine(Path.GetTempPath(), "wheelpad-sim-" + Environment.ProcessId, "wheel-limit.json"));
-        _live = new[] { "Steering", "Gas", "Brake" }.Select(AddLive).ToArray();
-        _pressedText = AddInfo("Wheel inputs held"); _outText = AddInfo("Controller output"); _vibText = AddInfo("Game vibration");
+        ShowSettings();
 
-        AddSlider(SteerPanel, "Range", 90, 900, 10, "0°", p => p.SteeringRange, (p, v) => p.SteeringRange = v, "How far you turn the wheel for full steering. Smaller is faster.");
+        AddSlider(SteerPanel, "Range", 90, 900, 10, "0°", p => p.SteeringRange, (p, v) => p.SteeringRange = v, "How far you turn the wheel for full steering, from one end to the other. Smaller is faster.");
         AddSlider(SteerPanel, "Skip game dead zone", 0, .4, .01, "0%", p => p.DeadZone, (p, v) => p.DeadZone = v, "Raise this if small turns do nothing in the game. Lower it if the car twitches.");
         AddSlider(SteerPanel, "Curve", .5, 2.5, .1, "0.0", p => p.SteeringCurve, (p, v) => p.SteeringCurve = v, "1 is a straight line. Higher is calmer near the center.");
-        foreach (var (n, get) in new (string, Func<Profile, PedalSettings>)[] { ("Gas", p => p.Gas), ("Brake", p => p.Brake) })
+        foreach (var (n, panel, get) in new (string, Panel, Func<Profile, PedalSettings>)[] { ("Gas", GasPanel, p => p.Gas), ("Brake", BrakePanel, p => p.Brake) })
         {
-            AddSlider(PedalPanel, n + " starts at", 0, .4, .01, "0%", p => get(p).Min, (p, v) => get(p).Min = v, "Pedal travel ignored at the top.");
-            AddSlider(PedalPanel, n + " full at", .5, 1, .01, "0%", p => get(p).Max, (p, v) => get(p).Max = v, "Pedal travel that counts as fully pressed.");
-            AddSlider(PedalPanel, n + " curve", .5, 2.5, .1, "0.0", p => get(p).Curve, (p, v) => get(p).Curve = v, "1 is a straight line. Higher is gentler at first.");
+            AddSlider(panel, n + " starts at", 0, .4, .01, "0%", p => get(p).Min, (p, v) => get(p).Min = v, "Pedal travel ignored at the top.");
+            AddSlider(panel, n + " full at", .5, 1, .01, "0%", p => get(p).Max, (p, v) => get(p).Max = v, "Pedal travel that counts as fully pressed.");
+            AddSlider(panel, n + " curve", .5, 2.5, .1, "0.0", p => get(p).Curve, (p, v) => get(p).Curve = v, "1 is a straight line. Higher is gentler at first.");
         }
         AddSlider(ForcePanel, "Center pull", 0, 1, .05, "0%", p => p.CenterStrength, (p, v) => p.CenterStrength = v, "Pulls the wheel back to the middle. Start at 5%.");
         AddSlider(ForcePanel, "Smoothness", 0, 1, .05, "0%", p => p.Smoothness, (p, v) => p.Smoothness = v, "Adds resistance, so the wheel does not swing past the middle. Start at 5%.");
@@ -76,10 +75,12 @@ public partial class MainWindow : Window
         _autoTimer.Tick += (_, _) => AutoSwitch(); _autoTimer.Start();
         _limitTimer.Tick += (_, _) => LimitTick(); if (shot is null) _limitTimer.Start();
         Win32Properties.AddWndProcHookCallback(this, (nint h, uint msg, nint w, nint l, ref bool handled) => { if (msg == 0x0312 && w == PauseKeyId) { handled = true; TogglePause(); } return 0; });
-        if (!RegisterHotKey(_hwnd, PauseKeyId, 0x4000 | 0x0002 | 0x0001, 'P')) PauseButton.Content = "Pause"; // another program uses the keys
+        _pauseKeys = RegisterHotKey(_hwnd, PauseKeyId, 0x4000 | 0x0002 | 0x0001, 'P'); // false if another program uses the keys
+        ShowPauseKeys();
         Closed += (_, _) => UnregisterHotKey(_hwnd, PauseKeyId);
         // Not TextChanged: it comes later, when _loading is already false.
         foreach (var box in new[] { NameBox, GameBox }) box.PropertyChanged += (_, e) => { if (e.Property == TextBox.TextProperty && !_loading) MarkUnsaved(); };
+        Deactivated += (_, _) => StopMap(); // a press meant for a game must not be set here
         Closing += (_, e) =>
         {
             StopForces("Forces are off."); // while the window still exists, and never left on behind a question
@@ -92,77 +93,182 @@ public partial class MainWindow : Window
         if (shot is not null) Opened += async (_, _) => { await Task.Delay(start ? 15000 : 1500); Shot(shot); Close(); };
     }
 
-    // ---- layout helpers ----
-    readonly TextBlock _pressedText, _outText, _vibText;
-
-    (ProgressBar, TextBlock) AddLive(string name)
-    {
-        var bar = new ProgressBar { Minimum = name == "Steering" ? -1 : 0, Maximum = 1 };
-        AutomationProperties.SetName(bar, name);
-        var t = new TextBlock { Classes = { "v" }, Width = 80 };
-        AddLiveRow(name, bar, t);
-        return (bar, t);
-    }
-
-    TextBlock AddInfo(string name) { var t = new TextBlock { Text = "-", TextWrapping = TextWrapping.Wrap }; AddLiveRow(name, t, null); return t; }
-
-    void AddLiveRow(string name, Control mid, Control? right)
-    {
-        if (Live.ColumnDefinitions.Count == 0) { Live.ColumnDefinitions.Add(new() { Width = new(140) }); Live.ColumnDefinitions.Add(new()); Live.ColumnDefinitions.Add(new() { Width = GridLength.Auto }); }
-        int r = Live.RowDefinitions.Count; Live.RowDefinitions.Add(new() { Height = GridLength.Auto, MinHeight = 28 });
-        void Put(Control e, int c) { Grid.SetRow(e, r); Grid.SetColumn(e, c); e.VerticalAlignment = VerticalAlignment.Center; Live.Children.Add(e); }
-        Put(new TextBlock { Text = name }, 0); Put(mid, 1); if (right is not null) Put(right, 2); else Grid.SetColumnSpan(mid, 2);
-    }
-
+    // ---- sliders ----
     void AddSlider(Panel panel, string name, double min, double max, double step, string fmt, Func<Profile, double> get, Action<Profile, double> set, string tip)
     {
-        var g = new Grid { Margin = new(0, 2, 0, 2) };
-        ToolTip.SetTip(g, tip);
-        g.ColumnDefinitions.Add(new() { Width = new(140) }); g.ColumnDefinitions.Add(new()); g.ColumnDefinitions.Add(new() { Width = GridLength.Auto });
+        var g = new Grid { Margin = new(0, 2, 0, 8), RowDefinitions = new("Auto,Auto"), ColumnDefinitions = new("150,*,Auto") };
         var s = new Slider { Minimum = min, Maximum = max, TickFrequency = step, IsSnapToTickEnabled = true, SmallChange = step, LargeChange = step * 5, VerticalAlignment = VerticalAlignment.Center };
         AutomationProperties.SetName(s, name); AutomationProperties.SetHelpText(s, tip);
         var v = new TextBlock { Classes = { "v" } };
-        Grid.SetColumn(s, 1); Grid.SetColumn(v, 2);
-        g.Children.Add(new TextBlock { Text = name, VerticalAlignment = VerticalAlignment.Center }); g.Children.Add(s); g.Children.Add(v);
+        var help = new TextBlock { Text = tip, Classes = { "quiet" } };
+        Grid.SetColumn(s, 1); Grid.SetColumn(v, 2); Grid.SetColumn(help, 1); Grid.SetRow(help, 1); Grid.SetColumnSpan(help, 2);
+        g.Children.Add(new TextBlock { Text = name, VerticalAlignment = VerticalAlignment.Center }); g.Children.Add(s); g.Children.Add(v); g.Children.Add(help);
         s.ValueChanged += (_, e) => { v.Text = e.NewValue.ToString(fmt); if (!_loading) Edit(p => set(p, e.NewValue)); };
         _refresh.Add(p => { s.Value = get(p); v.Text = s.Value.ToString(fmt); });
         panel.Children.Add(g);
     }
 
+    // ---- buttons ----
+    sealed record MapRow(TextBlock Label, Button Set, Button Clear);
+
+    static readonly PadButton[] MapOrder = [PadButton.LB, PadButton.RB, PadButton.A, PadButton.B, PadButton.X, PadButton.Y, PadButton.Back, PadButton.Start, PadButton.DpadUp, PadButton.DpadDown, PadButton.DpadLeft, PadButton.DpadRight, PadButton.L3, PadButton.R3];
+    PadButton? _waiting;                         // the next wheel button is set for this one
+    readonly Queue<PadButton> _waitingNext = []; // the rest of "Set all buttons"
+    bool _settingAll;
+    double _mapAfter; // a button that bounces must not be set twice
+
+    static string Label(PadButton b) => b switch { PadButton.DpadUp => "D-pad up", PadButton.DpadDown => "D-pad down", PadButton.DpadLeft => "D-pad left", PadButton.DpadRight => "D-pad right", _ => b.ToString() };
+
     void BuildButtons()
     {
-        ButtonGrid.ColumnDefinitions.Add(new() { Width = new(90) }); ButtonGrid.ColumnDefinitions.Add(new());
-        ButtonGrid.ColumnDefinitions.Add(new() { Width = GridLength.Auto }); ButtonGrid.ColumnDefinitions.Add(new() { Width = GridLength.Auto });
-        PadButton[] order = [PadButton.A, PadButton.B, PadButton.X, PadButton.Y, PadButton.LB, PadButton.RB, PadButton.Start, PadButton.Back, PadButton.L3, PadButton.R3, PadButton.DpadUp, PadButton.DpadDown, PadButton.DpadLeft, PadButton.DpadRight];
-        foreach (var b in order)
-        {
-            int r = ButtonGrid.RowDefinitions.Count; ButtonGrid.RowDefinitions.Add(new() { Height = new(38) });
-            string label = b.ToString().Replace("Dpad", "D-pad ");
-            var text = new TextBlock { VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
-            var setB = new Button { Content = "Set", VerticalAlignment = VerticalAlignment.Center };
-            var clr = new Button { Content = "Clear", VerticalAlignment = VerticalAlignment.Center, Margin = new(6, 0, 0, 0) };
-            AutomationProperties.SetName(setB, "Set " + label); AutomationProperties.SetName(clr, "Clear " + label);
-            setB.Click += (_, _) => { _waiting = _waiting == b ? null : b; RefreshButtons(); Message.Text = _waiting is null ? "" : $"Press the wheel button you want for {label}. Click Set again to cancel."; };
-            clr.Click += (_, _) => { _waiting = null; Edit(p => { var d = new Dictionary<PadButton, int>(p.Buttons); d.Remove(b); p.Buttons = d; }); RefreshButtons(); };
-            Control[] row = [new TextBlock { Text = label, VerticalAlignment = VerticalAlignment.Center }, text, setB, clr];
-            for (int c = 0; c < row.Length; c++) { Grid.SetRow(row[c], r); Grid.SetColumn(row[c], c); ButtonGrid.Children.Add(row[c]); }
-            _mapText[b] = text;
-        }
+        AddFixedRow(LeftRows, true, "LT", "Brake pedal"); AddFixedRow(RightRows, false, "RT", "Gas pedal");
+        AddRow(LeftRows, true, PadButton.LB); AddRow(LeftRows, true, PadButton.Back); AddFixedRow(LeftRows, true, "Left stick", "Steering wheel"); AddRow(LeftRows, true, PadButton.L3);
+        foreach (var b in new[] { PadButton.DpadUp, PadButton.DpadLeft, PadButton.DpadRight, PadButton.DpadDown }) AddRow(LeftRows, true, b);
+        foreach (var b in new[] { PadButton.RB, PadButton.Start, PadButton.Y, PadButton.X, PadButton.B, PadButton.A, PadButton.R3 }) AddRow(RightRows, false, b);
+        PadPicture.PartClicked += StartMap;
+        PadPicture.PartPointed += PointAt;
         _refresh.Add(_ => RefreshButtons());
+    }
+
+    // The labels are beside the picture: on the right in the left list, and on the left in the right list.
+    static Grid Row(Panel panel, bool left) { var g = new Grid { Height = 38, ColumnDefinitions = new(left ? "*,38,88" : "88,*,38") }; panel.Children.Add(g); return g; }
+    static void Put(Grid g, Control c, int column) { c.VerticalAlignment = VerticalAlignment.Center; Grid.SetColumn(c, column); g.Children.Add(c); }
+    static TextBlock RowLabel(string text, bool left) => new() { Text = text, TextAlignment = left ? TextAlignment.Right : TextAlignment.Left };
+
+    static void AddFixedRow(Panel panel, bool left, string label, string what)
+    {
+        var g = Row(panel, left);
+        Put(g, RowLabel(label, left), left ? 2 : 0);
+        var t = new TextBlock { Text = what, Classes = { "quiet" }, Margin = new(9, 0) };
+        Grid.SetColumnSpan(t, 2); Put(g, t, left ? 0 : 1);
+    }
+
+    void AddRow(Panel panel, bool left, PadButton b)
+    {
+        var g = Row(panel, left);
+        var row = new MapRow(RowLabel(Label(b), left), new Button { Classes = { "map" } }, new Button { Content = "✕", Padding = new(8, 5), Margin = new(4, 0, 0, 0) });
+        AutomationProperties.SetName(row.Clear, "Clear " + Label(b)); ToolTip.SetTip(row.Clear, "Clear");
+        row.Set.Click += (_, _) => StartMap(b);
+        row.Clear.Click += (_, _) => { StopMap(); Edit(p => { var d = new Dictionary<PadButton, int>(p.Buttons); d.Remove(b); p.Buttons = d; }); RefreshButtons(); };
+        row.Set.PointerEntered += (_, _) => PointAt(b); row.Set.PointerExited += (_, _) => PointAt(null);
+        row.Set.GotFocus += (_, _) => PointAt(b); row.Set.LostFocus += (_, _) => PointAt(null);
+        Put(g, row.Set, left ? 0 : 1); Put(g, row.Clear, left ? 1 : 2); Put(g, row.Label, left ? 2 : 0);
+        _rows[b] = row;
+    }
+
+    void PointAt(PadButton? b)
+    {
+        PadPicture.PointTo(b);
+        foreach (var (k, r) in _rows) r.Label.TextDecorations = k == b ? TextDecorations.Underline : null;
     }
 
     void RefreshButtons()
     {
-        foreach (var (b, t) in _mapText) t.Text = _waiting == b ? "Press a button..." : _cur.Buttons.TryGetValue(b, out int i) ? Inputs.Name(i) : "Not set";
+        foreach (var (b, r) in _rows)
+        {
+            bool set = _cur.Buttons.TryGetValue(b, out int i);
+            string text = set ? Inputs.Name(i) : "Not set";
+            r.Set.Content = _waiting == b ? "Press now..." : text;
+            r.Set.Classes.Set("waiting", _waiting == b);
+            r.Clear.IsEnabled = set;
+            AutomationProperties.SetName(r.Set, $"Set {Label(b)}. Now: {text}");
+        }
+        MapAllButton.IsVisible = _waiting is null; CancelMapButton.IsVisible = _waiting is not null; SkipButton.IsVisible = _settingAll;
+        MapHint.Text = _waiting is not { } w ? "Or click a button on the picture or in a list, then press the wheel button you want."
+            : _settingAll ? $"Press the wheel button for {Label(w)} ({MapOrder.Length - _waitingNext.Count} of {MapOrder.Length})." : $"Press the wheel button for {Label(w)}.";
+    }
+
+    bool CanMap()
+    {
+        if (_engine.Snapshot().Wheel.Connected) return true;
+        Message.Text = "The wheel is not connected, so there is no button to press."; return false;
+    }
+
+    void StartMap(PadButton b)
+    {
+        bool again = _waiting == b;
+        StopMap();
+        if (again || !CanMap()) return;
+        _waiting = b; Message.Text = ""; RefreshButtons();
+    }
+
+    void MapAll_Click(object s, RoutedEventArgs e)
+    {
+        StopMap();
+        if (!CanMap()) return;
+        foreach (var b in MapOrder) _waitingNext.Enqueue(b);
+        _settingAll = true; Message.Text = ""; NextMap();
+        CancelMapButton.Focus(); // the button that was clicked is now hidden
+    }
+
+    void Skip_Click(object s, RoutedEventArgs e) => NextMap();
+    void CancelMap_Click(object s, RoutedEventArgs e) => StopMap();
+
+    void NextMap()
+    {
+        if (_waitingNext.TryDequeue(out var b)) { _waiting = b; RefreshButtons(); return; }
+        bool all = _settingAll;
+        StopMap();
+        if (all) Message.Text = _unsaved.ContainsKey(_cur) ? "Done. Click Save to keep the buttons." : "Done. Nothing changed.";
+    }
+
+    void StopMap()
+    {
+        if (_waiting is null) return;
+        bool focus = CancelMapButton.IsFocused || SkipButton.IsFocused;
+        _waiting = null; _settingAll = false; _waitingNext.Clear(); RefreshButtons();
+        if (focus) MapAllButton.Focus(); // the other two are now hidden
     }
 
     void OnPressed(int input)
     {
-        if (_waiting is not { } b) return;
-        _waiting = null;
+        double now = _clock.Elapsed.TotalMilliseconds;
+        if (_waiting is not { } b || now < _mapAfter) return;
+        _mapAfter = now + 300;
+        string also = string.Join(", ", _cur.Buttons.Where(x => x.Value == input && x.Key != b).Select(x => Label(x.Key)));
         // Replace the dictionary instead of changing it: the engine thread may be reading the old one.
         Edit(p => p.Buttons = new(p.Buttons) { [b] = input });
-        RefreshButtons(); Message.Text = $"{Inputs.Name(input)} set. Click Save to keep it.";
+        Message.Text = $"{Inputs.Name(input)} is set for {Label(b)}." + (also.Length > 0 ? $" It is also set for {also}." : "") + " Click Save to keep it.";
+        NextMap();
+    }
+
+    void Tab_Changed(object s, SelectionChangedEventArgs e) { if (e.Source == Tabs) StopMap(); }
+
+    // ---- app settings ----
+    void ShowSettings()
+    {
+        _loading = true;
+        ThemeSystem.IsChecked = _settings.Theme == "System"; ThemeLight.IsChecked = _settings.Theme == "Light"; ThemeDark.IsChecked = _settings.Theme == "Dark";
+        _loading = false;
+        ApplyTheme();
+        VersionText.Text = "WheelPad " + typeof(MainWindow).Assembly.GetName().Version?.ToString(3);
+    }
+
+    void ApplyTheme() => Application.Current!.RequestedThemeVariant = _settings.Theme switch { "Light" => ThemeVariant.Light, "Dark" => ThemeVariant.Dark, _ => ThemeVariant.Default };
+
+    void Theme_Changed(object s, RoutedEventArgs e)
+    {
+        if (_loading || s is not RadioButton { IsChecked: true }) return;
+        _settings.Theme = s == ThemeLight ? "Light" : s == ThemeDark ? "Dark" : "System";
+        ApplyTheme();
+        Try(() => _settings.Save(AppSettings.DefaultFile));
+    }
+
+    void ShowPauseKeys()
+    {
+        string no = "Another program uses Ctrl+Alt+P, so you can only pause with the button in this window. Close that program and open WheelPad again.";
+        PauseKeyText.Text = _pauseKeys ? "Ctrl+Alt+P pauses and resumes, even while a game is in front." : no;
+        WarnText.Text = no; WarnText.IsVisible = !_pauseKeys;
+        ToolTip.SetTip(PauseButton, "Releases every input and turns forces off." + (_pauseKeys ? " The keys also work while a game is in front." : ""));
+    }
+
+    void OpenProfiles_Click(object s, RoutedEventArgs e) => OpenFolder(ProfileStore.DefaultDir);
+    void OpenLogs_Click(object s, RoutedEventArgs e) => OpenFolder(PadClient.LogDir);
+
+    void OpenFolder(string dir)
+    {
+        try { Directory.CreateDirectory(dir); Process.Start(new ProcessStartInfo(dir) { UseShellExecute = true })?.Dispose(); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or System.ComponentModel.Win32Exception) { Message.Text = $"Could not open {dir}. {e.Message}"; }
     }
 
     // ---- profiles ----
@@ -188,7 +294,7 @@ public partial class MainWindow : Window
 
     void ShowProfile(Profile p)
     {
-        _loading = true; _waiting = null;
+        StopMap(); _loading = true;
         _cur = p; _engine.Profile = p;
         (NameBox.Text, GameBox.Text) = _unsaved.TryGetValue(p, out var typed) ? typed : (p.Name, p.Game);
         InvertBox.IsChecked = p.InvertSteering;
@@ -198,7 +304,7 @@ public partial class MainWindow : Window
 
     void Save_Click(object s, RoutedEventArgs e)
     {
-        if (SaveProfile(_cur) is { } problem) { Message.Text = problem; return; }
+        if (SaveProfile(_cur) is { } problem) { ShowProblem(problem); return; }
         ShowList(_cur); Message.Text = _unsaved.Count == 0 ? "Saved." : $"Saved. Not saved yet: {UnsavedNames()}.";
     }
 
@@ -206,9 +312,18 @@ public partial class MainWindow : Window
     bool SaveAll()
     {
         foreach (var p in _unsaved.Keys.ToList())
-            if (SaveProfile(p) is { } problem) { ShowList(p); Message.Text = problem; return false; }
+            if (SaveProfile(p) is { } problem) { ShowList(p); ShowProblem(problem); return false; }
         return true;
     }
+
+    // Show the page where the name can be changed.
+    void ShowProblem(string problem)
+    {
+        if (problem is NoName or NameUsed) { Tabs.SelectedItem = ProfileTab; Dispatcher.UIThread.Post(() => NameBox.Focus()); }
+        Message.Text = problem;
+    }
+
+    const string NoName = "Give the profile a name first.", NameUsed = "Another profile already uses that name. Choose a different one.";
 
     /// <summary>Returns what went wrong, or null if it was saved.</summary>
     string? SaveProfile(Profile p)
@@ -216,8 +331,8 @@ public partial class MainWindow : Window
         string oldName = p.Name, oldGame = p.Game;
         var (name, game) = _unsaved.TryGetValue(p, out var typed) ? typed : (p.Name, p.Game);
         name = name.Trim(); game = game.Trim();
-        if (name.Length == 0) return "Give the profile a name first.";
-        if (!name.Equals(oldName, StringComparison.OrdinalIgnoreCase) && NameTaken(name, p)) return "Another profile already uses that name. Choose a different one.";
+        if (name.Length == 0) return NoName;
+        if (!name.Equals(oldName, StringComparison.OrdinalIgnoreCase) && NameTaken(name, p)) return NameUsed;
         if (game.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)) game = game[..^4];
         try
         {
@@ -272,7 +387,7 @@ public partial class MainWindow : Window
         string name; try { using var pr = Process.GetProcessById((int)pid); name = pr.ProcessName; } catch (Exception e) when (e is ArgumentException or InvalidOperationException) { return; }
         if (name == _autoGame) return; // switch once, when a game comes to the front
         _autoGame = name;
-        if (_profiles.FirstOrDefault(p => p.Game.Length > 0 && p.Game.Equals(name, StringComparison.OrdinalIgnoreCase)) is { } m && m != _cur) ProfileBox.SelectedItem = m;
+        if (_profiles.FirstOrDefault(p => p.Game.Length > 0 && p.Game.Equals(name, StringComparison.OrdinalIgnoreCase)) is { } m && m != _cur) { ProfileBox.SelectedItem = m; Message.Text = $"Switched to {m.Name}, because its game is in front."; }
     }
 
     // ---- forces ----
@@ -294,7 +409,7 @@ public partial class MainWindow : Window
             string hands = _hands == false ? "\n\nHands-off protection is OFF in Pit House." : "";
             bool yes = Ask.Careful(_hwnd, "The wheel can move by itself. Keep fingers out of the spokes and hold the rim lightly." + hands + "\n\nTurn on wheel forces?");
             // Pausing while the question is open clears the box. Then Yes must not turn forces on.
-            if (yes && !_engine.Paused && ForceBox.IsChecked == true) { _force.Enable(); Message.Text = "Forces are on."; }
+            if (yes && !_engine.Paused && ForceBox.IsChecked == true) { _force.Enable(); Message.Text = _cur.CenterStrength + _cur.Smoothness + _cur.ShakeStrength > 0 ? "Forces are on." : "Forces are on, but every strength is 0%. Raise one to feel it."; }
             else ForceBox.IsChecked = false;
         }
         finally { _asking = false; }
@@ -390,7 +505,7 @@ public partial class MainWindow : Window
     async Task StartAsync()
     {
         if (_busy) return;
-        _busy = true; StartButton.IsEnabled = false; Message.Text = "Click Yes on the admin prompt.";
+        _busy = true; StartButton.IsEnabled = false; Message.Text = "";
         try { await _pad.ConnectAsync(); _engine.Pad = _pad; _running = true; Message.Text = ""; }
         catch (Exception e) when (e is InvalidOperationException or IOException or UnauthorizedAccessException) { Message.Text = e.Message; }
         finally { _busy = false; StartButton.IsEnabled = true; }
@@ -419,22 +534,54 @@ public partial class MainWindow : Window
     {
         if (_running && _reconnect is null && !_pad.IsConnected) _ = ReconnectAsync();
         var (w, f) = _engine.Snapshot();
-        WheelText.Text = "Wheel: " + w.Status;
-        PadText.Text = _reconnect is not null ? "Controller: restarting" : _running ? $"Controller: on, {_engine.Rate:0} updates per second" : "Controller: off";
         if (_force.Enabled) _force.Tick(w.Connected, _cur, _vibL, _vibR, _clock.Elapsed.TotalMilliseconds);
         if (!_force.Enabled && !_asking && ForceBox.IsChecked == true) StopForces(_force.Error ?? "Forces are off.");
         StopForceButton.IsEnabled = _force.Enabled;
-        if (_engine.Paused) PadText.Text += " (paused)";
-        string keys = PauseButton.Content is string c && c.Contains("Ctrl") ? " (Ctrl+Alt+P)" : "";
-        PauseButton.Content = (_engine.Paused ? "Resume" : "Pause") + keys;
-        StartButton.Content = _running ? "Stop controller" : "Start controller";
-        _live[0].Bar.Value = f.Lx / 32767.0; _live[0].Text.Text = $"{w.Angle:0.0}°";
-        _live[1].Bar.Value = f.Rt / 255.0; _live[1].Text.Text = $"{w.Gas:0%}";
-        _live[2].Bar.Value = f.Lt / 255.0; _live[2].Text.Text = $"{w.Brake:0%}";
-        _pressedText.Text = w.Pressed.Count == 0 ? "None" : string.Join(", ", w.Pressed.Order().Select(Inputs.Name));
-        _outText.Text = f.Buttons == 0 ? "No buttons" : string.Join(", ", Enum.GetValues<PadButton>().Where(b => (f.Buttons & (ushort)b) != 0));
-        _vibText.Text = _vibL + _vibR == 0 ? "None" : $"{_vibL / 255.0:0%} / {_vibR / 255.0:0%}";
+
+        WheelText.Text = "Wheel: " + w.Status;
+        PadText.Text = "Controller: " + (_busy ? "starting" : _reconnect is not null ? "restarting" : _running ? $"on, {_engine.Rate:0} updates per second" : "off") + (_engine.Paused ? " (paused)" : "");
+        ForceText.Text = _force.Enabled ? "Forces: on" : "Forces: off"; ForceText.Classes.Set("on", _force.Enabled);
+        NextText.Text = Next(w); NextText.Classes.Set("on", _engine.Paused);
+        PauseButton.Content = (_engine.Paused ? "Resume" : "Pause") + (_pauseKeys ? " (Ctrl+Alt+P)" : "");
+        StartButton.Content = _running ? "Stop controller" : "Start controller"; StartButton.Classes.Set("primary", !_running);
+        UnsavedText.IsVisible = _unsaved.ContainsKey(_cur);
+
+        // The bars show the wheel. The picture and the curves show what the game gets.
+        double steer = double.IsFinite(w.Angle) ? Math.Clamp(w.Angle / (_cur.SteeringRange / 2), -1, 1) : 0;
+        SteerBar.Value = steer; SteerText.Text = $"{w.Angle:0.0}°";
+        GasBar.Value = w.Gas; GasText.Text = $"{w.Gas:0%}";
+        BrakeBar.Value = w.Brake; BrakeText.Text = $"{w.Brake:0%}";
+        switch (Tabs.SelectedIndex)
+        {
+            case 0:
+                PadPicture.Show(f, _cur, _waiting);
+                foreach (var (b, r) in _rows) r.Label.Classes.Set("on", (f.Buttons & (ushort)b) != 0);
+                PressedText.Text = w.Pressed.Count == 0 ? "Nothing" : string.Join(", ", w.Pressed.Order().Select(Inputs.Name));
+                OutText.Text = f.Buttons == 0 ? "No buttons" : string.Join(", ", MapOrder.Where(b => (f.Buttons & (ushort)b) != 0).Select(Label));
+                break;
+            case 1:
+                var p = _cur; SteerCurve.Show(x => Mapper.Steer(x * p.SteeringRange / 2, p) / 32767.0, -1, steer);
+                break;
+            case 2:
+                PedalSettings gas = _cur.Gas, brake = _cur.Brake;
+                GasCurve.Show(x => Mapper.Pedal(x, gas) / 255.0, 0, w.Gas); BrakeCurve.Show(x => Mapper.Pedal(x, brake) / 255.0, 0, w.Brake);
+                break;
+            case 3:
+                VibText.Text = "Game vibration: " + (_vibL + _vibR == 0 ? "none" : $"{_vibL / 255.0:0%} heavy, {_vibR / 255.0:0%} light");
+                break;
+        }
     }
+
+    /// <summary>What to do now, in one line.</summary>
+    string Next(WheelState w) =>
+        _engine.Paused ? "Paused. Every input is released and forces are off. Let go of the gas, then click Resume." :
+        _busy ? "Starting the controller. If Windows asks, choose Yes." :
+        _reconnect is not null ? "Wait while the controller restarts." :
+        _brokenWheel ? "Next: fix the wheel problem shown above." :
+        !w.Connected ? "Next: turn on the wheel and open Pit House." :
+        _cur.Buttons.Count == 0 ? "Next: set your buttons." :
+        !_running ? "Next: start your game and wait until it has loaded. Then click Start controller." :
+        "Ready. Go back to your game.";
 
     void Shot(string path)
     {

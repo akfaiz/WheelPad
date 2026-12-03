@@ -1,4 +1,4 @@
-<Window x:Class="WheelPad.MainWindow" xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+<Window x:Class="WheelPad.MainWindow" xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:w="using:WheelPad"
         Title="WheelPad" Icon="/wheelpad.ico" Width="1040" Height="760" MinWidth="820" MinHeight="560" WindowStartupLocation="CenterScreen">
   <Window.Resources>
     <!-- Smaller space above and below each slider -->
@@ -6,65 +6,127 @@
     <GridLength x:Key="SliderPostContentMargin">6</GridLength>
   </Window.Resources>
   <Window.Styles>
-    <Style Selector="TextBlock.h"><Setter Property="FontSize" Value="16"/><Setter Property="FontWeight" Value="SemiBold"/><Setter Property="Margin" Value="0,0,0,10"/></Style>
-    <Style Selector="TextBlock.h2"><Setter Property="Margin" Value="0,22,0,10"/></Style>
-    <Style Selector="TextBlock.l"><Setter Property="VerticalAlignment" Value="Center"/><Setter Property="Margin" Value="16,0,8,0"/></Style>
+    <Style Selector="TextBlock.l"><Setter Property="VerticalAlignment" Value="Center"/><Setter Property="Margin" Value="0,0,12,0"/></Style>
     <Style Selector="TextBlock.v"><Setter Property="VerticalAlignment" Value="Center"/><Setter Property="TextAlignment" Value="Right"/><Setter Property="Width" Value="62"/></Style>
-    <!-- Not the accent color: it can look the same as the empty part. -->
-    <Style Selector="ProgressBar">
-      <Setter Property="Height" Value="14"/><Setter Property="MinWidth" Value="0"/><Setter Property="BorderThickness" Value="1"/>
-      <Setter Property="Foreground" Value="{DynamicResource SystemControlForegroundBaseHighBrush}"/>
-      <Setter Property="Background" Value="Transparent"/>
-      <Setter Property="BorderBrush" Value="{DynamicResource SystemControlForegroundBaseMediumBrush}"/>
-    </Style>
+    <Style Selector="TextBlock.quiet"><Setter Property="Foreground" Value="{DynamicResource QuietText}"/><Setter Property="TextWrapping" Value="Wrap"/></Style>
+    <Style Selector="TextBlock.h"><Setter Property="FontSize" Value="16"/><Setter Property="FontWeight" Value="SemiBold"/><Setter Property="Margin" Value="0,0,0,8"/></Style>
+    <Style Selector="TextBlock.on"><Setter Property="FontWeight" Value="Bold"/><Setter Property="Foreground" Value="{DynamicResource ActiveBrush}"/></Style>
+    <Style Selector="Button.map"><Setter Property="HorizontalAlignment" Value="Stretch"/><Setter Property="HorizontalContentAlignment" Value="Left"/></Style>
+    <Style Selector="Button.waiting /template/ ContentPresenter"><Setter Property="BorderBrush" Value="{DynamicResource ActiveBrush}"/><Setter Property="BorderThickness" Value="2"/></Style>
+    <Style Selector="Button.primary /template/ ContentPresenter"><Setter Property="Background" Value="{DynamicResource ActiveBrush}"/><Setter Property="Foreground" Value="{DynamicResource OnActiveBrush}"/><Setter Property="BorderBrush" Value="{DynamicResource ActiveBrush}"/></Style>
+    <Style Selector="Button.primary:pointerover /template/ ContentPresenter"><Setter Property="Background" Value="{DynamicResource ActiveHoverBrush}"/><Setter Property="Foreground" Value="{DynamicResource OnActiveBrush}"/></Style>
+    <Style Selector="Button.primary:disabled /template/ ContentPresenter"><Setter Property="Background" Value="{DynamicResource ButtonBackgroundDisabled}"/><Setter Property="Foreground" Value="{DynamicResource QuietText}"/></Style>
+    <Style Selector="TabControl"><Setter Property="Padding" Value="0"/></Style>
+    <Style Selector="TabItem"><Setter Property="FontSize" Value="16"/><Setter Property="MinHeight" Value="38"/><Setter Property="Padding" Value="0,4"/><Setter Property="Margin" Value="0,0,26,0"/></Style>
+    <Style Selector="ScrollViewer.page"><Setter Property="VerticalScrollBarVisibility" Value="Auto"/><Setter Property="HorizontalScrollBarVisibility" Value="Disabled"/><Setter Property="Padding" Value="0,14,14,0"/></Style>
     <!-- Parts of a slider with no name. Screen readers use the slider itself. -->
     <Style Selector="Slider /template/ RepeatButton"><Setter Property="AutomationProperties.AccessibilityView" Value="Raw"/></Style>
   </Window.Styles>
   <DockPanel Margin="20">
-    <Grid DockPanel.Dock="Top" Margin="0,0,0,16" ColumnDefinitions="*,Auto,Auto,Auto">
-      <StackPanel>
+    <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto,Auto,Auto">
+      <StackPanel Spacing="4" VerticalAlignment="Center">
         <TextBlock x:Name="WheelText" FontSize="15" TextWrapping="Wrap" Margin="0,0,16,0" Text="Wheel: starting"/>
-        <TextBlock x:Name="PadText" FontSize="15" Margin="0,4,0,0" Text="Controller: off"/>
+        <TextBlock x:Name="PadText" FontSize="15" TextWrapping="Wrap" Margin="0,0,16,0" Text="Controller: off"/>
+        <TextBlock x:Name="ForceText" FontSize="15" Text="Forces: off"/>
       </StackPanel>
-      <Button x:Name="PauseButton" Grid.Column="1" Content="Pause (Ctrl+Alt+P)" Margin="0,0,10,0" Padding="22,10" FontSize="15" VerticalAlignment="Center" Click="Pause_Click" ToolTip.Tip="Releases every input and turns forces off. The keys also work while a game is in front."/>
-      <Button x:Name="StopForceButton" Grid.Column="2" Content="Stop forces (Esc)" Margin="0,0,10,0" Padding="22,10" FontSize="15" VerticalAlignment="Center" IsEnabled="False" IsCancel="True" Click="StopForce_Click"/>
-      <Button x:Name="StartButton" Grid.Column="3" Content="Start controller" Padding="22,10" FontSize="15" VerticalAlignment="Center" Click="StartStop_Click"/>
+      <Button x:Name="PauseButton" Grid.Column="1" Content="Pause (Ctrl+Alt+P)" Margin="0,0,10,0" Padding="22,10" FontSize="15" VerticalAlignment="Center" Click="Pause_Click"/>
+      <Button x:Name="StopForceButton" Grid.Column="2" Content="Stop forces (Esc)" Margin="0,0,10,0" Padding="22,10" FontSize="15" VerticalAlignment="Center" IsEnabled="False" IsCancel="True" Click="StopForce_Click" ToolTip.Tip="Esc works only while WheelPad is in front. In a game, use Pause."/>
+      <Button x:Name="StartButton" Grid.Column="3" Classes="primary" Content="Start controller" Padding="22,10" FontSize="15" VerticalAlignment="Center" Click="StartStop_Click"/>
     </Grid>
-    <TextBlock x:Name="Message" DockPanel.Dock="Bottom" TextWrapping="Wrap" Margin="0,12,0,0"/>
-    <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,16" LineSpacing="8">
-      <TextBlock Text="Profile" Classes="l" Margin="0,0,12,0"/>
-      <ComboBox x:Name="ProfileBox" AutomationProperties.Name="Profile" Width="150" SelectionChanged="Profile_Changed"/>
-      <TextBlock Text="Name" Classes="l"/>
-      <TextBox x:Name="NameBox" AutomationProperties.Name="Profile name" Width="120"/>
-      <TextBlock Text="Game (optional)" Classes="l" ToolTip.Tip="WheelPad switches to this profile when this game is in front."/>
-      <TextBox x:Name="GameBox" AutomationProperties.Name="Game (optional)" Width="130" ToolTip.Tip="WheelPad switches to this profile when this game is in front. Leave empty to choose profiles yourself."/>
-      <Button x:Name="BrowseButton" Content="Browse..." Margin="6,0,0,0" Click="Browse_Click" ToolTip.Tip="Pick the game's program file. Pick the game itself, not its launcher."/>
-      <Button Content="Save" Margin="16,0,0,0" Click="Save_Click"/>
-      <Button Content="Copy" Margin="8,0,0,0" Click="Copy_Click"/>
-      <Button x:Name="DeleteButton" Content="Delete" Margin="8,0,0,0" Click="Delete_Click"/>
-    </WrapPanel>
-    <Grid ColumnDefinitions="3*,28,2*">
-      <ScrollViewer VerticalScrollBarVisibility="Auto">
-        <StackPanel Margin="0,0,14,0">
-          <TextBlock Text="Live view" Classes="h"/>
-          <Grid x:Name="Live"/>
-          <TextBlock Text="Steering" Classes="h h2"/>
-          <StackPanel x:Name="SteerPanel"/>
-          <CheckBox x:Name="InvertBox" Content="Reverse left and right" Margin="0,6,0,0" IsCheckedChanged="Invert_Changed"/>
-          <CheckBox x:Name="LimitBox" Content="Stop the wheel at this range (always off when WheelPad starts)" Margin="0,6,0,0" IsCheckedChanged="Limit_Changed" ToolTip.Tip="Changes the wheel's own turning limit. WheelPad puts the old one back when you turn this off or close it."/>
-          <TextBlock x:Name="LimitText" TextWrapping="Wrap" Margin="28,4,0,0" IsVisible="False"/>
-          <TextBlock Text="Pedals" Classes="h h2"/>
-          <StackPanel x:Name="PedalPanel"/>
-          <TextBlock Text="Wheel forces" Classes="h h2"/>
-          <CheckBox x:Name="ForceBox" Content="Turn on wheel forces (always off when WheelPad starts)" IsCheckedChanged="Force_Changed"/>
-          <TextBlock x:Name="HandsText" TextWrapping="Wrap" Margin="0,6,0,0" Text="Hands-off protection: unknown" ToolTip.Tip="A Moza safety setting. Change it in Pit House."/>
-          <StackPanel x:Name="ForcePanel" Margin="0,6,0,0"/>
+    <TextBlock x:Name="WarnText" DockPanel.Dock="Top" TextWrapping="Wrap" Margin="0,8,0,0" IsVisible="False"/>
+    <TextBlock x:Name="NextText" DockPanel.Dock="Top" FontSize="15" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,12,0,14"/>
+    <TextBlock x:Name="Message" DockPanel.Dock="Bottom" TextWrapping="Wrap" Margin="0,12,0,0" AutomationProperties.LiveSetting="Polite"/>
+    <Grid DockPanel.Dock="Top" ColumnDefinitions="Auto,2*,64,28,Auto,*,48,28,Auto,*,48" Margin="0,0,0,16">
+      <TextBlock Text="Steering" Classes="l"/><w:LiveBar x:Name="SteerBar" Grid.Column="1" Height="14" FromMiddle="True"/><TextBlock x:Name="SteerText" Grid.Column="2" TextAlignment="Right"/>
+      <TextBlock Text="Gas" Classes="l" Grid.Column="4"/><w:LiveBar x:Name="GasBar" Grid.Column="5" Height="14"/><TextBlock x:Name="GasText" Grid.Column="6" TextAlignment="Right"/>
+      <TextBlock Text="Brake" Classes="l" Grid.Column="8"/><w:LiveBar x:Name="BrakeBar" Grid.Column="9" Height="14"/><TextBlock x:Name="BrakeText" Grid.Column="10" TextAlignment="Right"/>
+    </Grid>
+    <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,8" Spacing="10">
+      <TextBlock Text="Profile" VerticalAlignment="Center"/>
+      <ComboBox x:Name="ProfileBox" AutomationProperties.Name="Profile" Width="220" SelectionChanged="Profile_Changed"/>
+      <Button x:Name="SaveButton" Content="Save" Click="Save_Click"/>
+      <TextBlock x:Name="UnsavedText" Text="Not saved" FontWeight="SemiBold" VerticalAlignment="Center" IsVisible="False"/>
+    </StackPanel>
+    <TabControl x:Name="Tabs" SelectionChanged="Tab_Changed">
+      <TabItem Header="Buttons"><ScrollViewer Classes="page">
+        <StackPanel Spacing="10">
+          <WrapPanel ItemSpacing="10" LineSpacing="8">
+            <Button x:Name="MapAllButton" Content="Set all buttons" Click="MapAll_Click"/>
+            <Button x:Name="SkipButton" Content="Skip" IsVisible="False" Click="Skip_Click"/>
+            <Button x:Name="CancelMapButton" Content="Cancel" IsVisible="False" Click="CancelMap_Click"/>
+            <TextBlock x:Name="MapHint" VerticalAlignment="Center" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/>
+          </WrapPanel>
+          <Grid ColumnDefinitions="230,*,230">
+            <StackPanel x:Name="LeftRows"/>
+            <w:PadView x:Name="PadPicture" Grid.Column="1" Margin="10,0" MaxHeight="350" VerticalAlignment="Top"/>
+            <StackPanel x:Name="RightRows" Grid.Column="2"/>
+          </Grid>
+          <Grid ColumnDefinitions="150,*" RowDefinitions="Auto,Auto" Margin="0,4,0,0">
+            <TextBlock Text="Held on the wheel" Classes="quiet"/><TextBlock x:Name="PressedText" Grid.Column="1" TextWrapping="Wrap"/>
+            <TextBlock Text="Sent to the game" Classes="quiet" Grid.Row="1"/><TextBlock x:Name="OutText" Grid.Row="1" Grid.Column="1" TextWrapping="Wrap"/>
+          </Grid>
         </StackPanel>
-      </ScrollViewer>
-      <DockPanel Grid.Column="2">
-        <TextBlock DockPanel.Dock="Top" Text="Buttons" Classes="h"/>
-        <ScrollViewer VerticalScrollBarVisibility="Auto"><Grid x:Name="ButtonGrid" Margin="0,0,14,0"/></ScrollViewer>
-      </DockPanel>
-    </Grid>
+      </ScrollViewer></TabItem>
+      <TabItem Header="Steering"><ScrollViewer Classes="page">
+        <Grid ColumnDefinitions="*,28,220">
+          <StackPanel>
+            <StackPanel x:Name="SteerPanel"/>
+            <CheckBox x:Name="InvertBox" Content="Reverse left and right" Margin="0,6,0,0" IsCheckedChanged="Invert_Changed"/>
+            <CheckBox x:Name="LimitBox" Content="Stop the wheel at this range (always off when WheelPad starts)" Margin="0,6,0,0" IsCheckedChanged="Limit_Changed"/>
+            <TextBlock Classes="quiet" Margin="28,0,0,0" Text="Changes the wheel's own turning limit. WheelPad puts the old one back when you turn this off or close it."/>
+            <TextBlock x:Name="LimitText" TextWrapping="Wrap" Margin="28,4,0,0" IsVisible="False"/>
+          </StackPanel>
+          <StackPanel Grid.Column="2" Spacing="4"><w:CurveView x:Name="SteerCurve" Width="220" Height="220"/><TextBlock Classes="quiet" Text="Across: your wheel. Up: what the game gets. The dot is where the wheel is now."/></StackPanel>
+        </Grid>
+      </ScrollViewer></TabItem>
+      <TabItem Header="Pedals"><ScrollViewer Classes="page">
+        <StackPanel Spacing="22">
+          <Grid ColumnDefinitions="*,28,150"><StackPanel><TextBlock Text="Gas" Classes="h"/><StackPanel x:Name="GasPanel"/></StackPanel><w:CurveView x:Name="GasCurve" Grid.Column="2" Width="150" Height="150" VerticalAlignment="Top"/></Grid>
+          <Grid ColumnDefinitions="*,28,150"><StackPanel><TextBlock Text="Brake" Classes="h"/><StackPanel x:Name="BrakePanel"/></StackPanel><w:CurveView x:Name="BrakeCurve" Grid.Column="2" Width="150" Height="150" VerticalAlignment="Top"/></Grid>
+          <TextBlock Classes="quiet" Text="Across: your pedal. Up: what the game gets. The dot is where the pedal is now."/>
+        </StackPanel>
+      </ScrollViewer></TabItem>
+      <TabItem Header="Forces"><ScrollViewer Classes="page">
+        <StackPanel MaxWidth="720" HorizontalAlignment="Left">
+          <TextBlock TextWrapping="Wrap" Text="The wheel can move by itself. Keep your fingers out of the spokes and stay close to its power switch."/>
+          <CheckBox x:Name="ForceBox" Margin="0,8,0,0" Content="Turn on wheel forces (always off when WheelPad starts)" IsCheckedChanged="Force_Changed"/>
+          <TextBlock x:Name="HandsText" TextWrapping="Wrap" Margin="0,6,0,10" Text="Hands-off protection: unknown" ToolTip.Tip="A Moza safety setting. Change it in Pit House."/>
+          <StackPanel x:Name="ForcePanel"/>
+          <TextBlock x:Name="VibText" Margin="0,8,0,0"/>
+        </StackPanel>
+      </ScrollViewer></TabItem>
+      <TabItem x:Name="ProfileTab" Header="Profile"><ScrollViewer Classes="page">
+        <StackPanel Spacing="8" MaxWidth="560" HorizontalAlignment="Left">
+          <TextBlock Text="Name"/>
+          <TextBox x:Name="NameBox" AutomationProperties.Name="Profile name"/>
+          <TextBlock Text="Game (optional)" Margin="0,8,0,0"/>
+          <DockPanel>
+            <Button x:Name="BrowseButton" DockPanel.Dock="Right" Content="Browse..." Margin="8,0,0,0" Click="Browse_Click"/>
+            <TextBox x:Name="GameBox" AutomationProperties.Name="Game (optional)"/>
+          </DockPanel>
+          <TextBlock Classes="quiet" Text="WheelPad switches to this profile when this game is in front. Pick the game itself, not its launcher."/>
+          <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,14,0,0">
+            <Button Content="Copy this profile" Click="Copy_Click"/>
+            <Button x:Name="DeleteButton" Content="Delete this profile" Click="Delete_Click"/>
+          </StackPanel>
+        </StackPanel>
+      </ScrollViewer></TabItem>
+      <TabItem Header="Settings"><ScrollViewer Classes="page">
+        <StackPanel Spacing="4" MaxWidth="560" HorizontalAlignment="Left">
+          <TextBlock Text="Colors" Classes="h"/>
+          <RadioButton x:Name="ThemeSystem" GroupName="theme" Content="Same as Windows" IsCheckedChanged="Theme_Changed"/>
+          <RadioButton x:Name="ThemeLight" GroupName="theme" Content="Light" IsCheckedChanged="Theme_Changed"/>
+          <RadioButton x:Name="ThemeDark" GroupName="theme" Content="Dark" IsCheckedChanged="Theme_Changed"/>
+          <TextBlock Text="Pause keys" Classes="h" Margin="0,18,0,8"/>
+          <TextBlock x:Name="PauseKeyText" TextWrapping="Wrap"/>
+          <TextBlock Text="Files" Classes="h" Margin="0,18,0,8"/>
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <Button Content="Open profiles folder" Click="OpenProfiles_Click"/>
+            <Button Content="Open logs folder" Click="OpenLogs_Click"/>
+          </StackPanel>
+          <TextBlock x:Name="VersionText" Classes="quiet" Margin="0,18,0,0"/>
+        </StackPanel>
+      </ScrollViewer></TabItem>
+    </TabControl>
   </DockPanel>
 </Window>

@@ -37,9 +37,9 @@ The setup file isn't signed, so Windows may show a warning.
 
 1. Turn on the wheel and open Pit House.
 2. Open WheelPad and wait for **Wheel: Connected**.
-3. Turn the wheel and press the pedals. Check the bars under **Live view**.
-4. Next to each controller button, click **Set**, then press a wheel button.
-5. Type a profile name and click **Save**.
+3. Turn the wheel and press the pedals. Check that the bars at the top move.
+4. On the **Buttons** page, click **Set all buttons** and press the wheel buttons it asks for. Or click one button on the picture, then press a wheel button.
+5. On the **Profile** page, type a name. Click **Save**.
 6. Click **Start controller** and choose **Yes** on the admin prompt.
 7. Start your game.
 
@@ -60,9 +60,12 @@ The first time you start the controller, WheelPad installs the HIDMaestro driver
 | Smoothness | Adds resistance, so the wheel doesn't swing past the middle. Begin at 5%. |
 | Game shaking | Shakes the wheel when the game vibrates the controller. The game's left motor gives a heavy shake and the right one a light shake. Begin at 5%. |
 | Hands-off protection | Shows a Moza safety setting. Change it in Pit House. |
+| Colors | Same as Windows, light, or dark. On the **Settings** page. |
 | Game (optional) | WheelPad switches to this profile when the game is in front. Click **Browse** to pick the game, not its launcher. |
 
 Gas is the right trigger and brake is the left trigger.
+
+**The picture of the controller** shows what the game gets. Orange parts are active now. Parts with a dashed edge are not set.
 
 **Pause:** press **Ctrl+Alt+P**, even while a game is in front. Every input is released and forces turn off. Press it again to resume. Forces stay off until you turn them on. If you resume while pressing the gas, the car speeds up.
 
@@ -73,7 +76,7 @@ Gas is the right trigger and brake is the left trigger.
 ## Set up a game
 
 1. If you use Steam, turn off **Steam Input** for the game.
-2. In WheelPad, click **Browse** and pick the game's own program, not its launcher. Click **Save**.
+2. In WheelPad, open the **Profile** page, click **Browse** and pick the game's own program, not its launcher. Click **Save**.
 3. Start the game and wait until it has loaded.
 4. Switch to WheelPad with Alt+Tab, click **Start controller**, and go back to the game. Start the controller after the game, not before.
 
