@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <!-- WinExe: no console window that could be closed by accident. -->
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <PlatformTarget>x64</PlatformTarget>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <AssemblyName>WheelPad.PadHost</AssemblyName>
+    <ApplicationIcon>..\..\assets\wheelpad.ico</ApplicationIcon>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- Not used by this program. It makes both programs need the same .NET files, so the installer can share one copy. -->
+    <FrameworkReference Include="Microsoft.WindowsDesktop.App.WPF" />
+    <ProjectReference Include="..\WheelPad.Core\WheelPad.Core.csproj" />
+    <Reference Include="HIDMaestro.Core"><HintPath>..\..\lib\HIDMaestro\HIDMaestro.Core.dll</HintPath></Reference>
+  </ItemGroup>
+</Project>

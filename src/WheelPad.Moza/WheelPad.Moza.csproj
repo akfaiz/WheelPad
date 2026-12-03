@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <PlatformTarget>x64</PlatformTarget>
+    <MozaDir>..\..\..\MOZA_SDK\SDK_CSharp\x64</MozaDir>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Vortice.DirectInput" Version="3.8.3" />
+    <ProjectReference Include="..\WheelPad.Core\WheelPad.Core.csproj" />
+    <Reference Include="MOZA_API_CSharp"><HintPath>$(MozaDir)\MOZA_API_CSharp.dll</HintPath></Reference>
+    <None Include="$(MozaDir)\MOZA_API_C.dll" CopyToOutputDirectory="PreserveNewest" Link="MOZA_API_C.dll" />
+    <None Include="$(MozaDir)\MOZA_SDK.dll" CopyToOutputDirectory="PreserveNewest" Link="MOZA_SDK.dll" />
+  </ItemGroup>
+</Project>

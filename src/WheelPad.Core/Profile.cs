@@ -1,0 +1,104 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
+
+namespace WheelPad;
+
+public enum PadButton : ushort
+{
+    DpadUp = 0x0001, DpadDown = 0x0002, DpadLeft = 0x0004, DpadRight = 0x0008,
+    Start = 0x0010, Back = 0x0020, L3 = 0x0040, R3 = 0x0080, LB = 0x0100, RB = 0x0200,
+    A = 0x1000, B = 0x2000, X = 0x4000, Y = 0x8000,
+}
+
+public sealed class PedalSettings
+{
+    /// <summary>Pedal travel (0..1) that counts as not pressed / fully pressed.</summary>
+    public double Min { get; set; } = 0.02;
+    public double Max { get; set; } = 0.98;
+    public double Curve { get; set; } = 1;
+}
+
+public sealed class Profile
+{
+    public string Name { get; set; } = "Default";
+    /// <summary>Program name without .exe. Switch to this profile when that program is in front.</summary>
+    public string Game { get; set; } = "";
+    public double SteeringRange { get; set; } = 270;
+    public double DeadZone { get; set; }
+    public double SteeringCurve { get; set; } = 1;
+    public bool InvertSteering { get; set; }
+    /// <summary>0..1, off by default. See ForceController for the hard limit.</summary>
+    public double CenterStrength { get; set; }
+    public double ShakeStrength { get; set; }
+    public double Smoothness { get; set; }
+    public PedalSettings Gas { get; set; } = new();
+    public PedalSettings Brake { get; set; } = new();
+    /// <summary>Wheel input for each controller button.</summary>
+    public Dictionary<PadButton, int> Buttons { get; set; } = new()
+    {
+        [PadButton.A] = Inputs.Handbrake,
+        [PadButton.DpadUp] = Inputs.DpadUp, [PadButton.DpadRight] = Inputs.DpadRight, [PadButton.DpadDown] = Inputs.DpadDown, [PadButton.DpadLeft] = Inputs.DpadLeft,
+    };
+
+    public Profile Sanitize()
+    {
+        static double C(double v, double lo, double hi, double def) => double.IsFinite(v) ? Math.Clamp(v, lo, hi) : def;
+        if (string.IsNullOrWhiteSpace(Name)) Name = "Profile";
+        Game ??= "";
+        SteeringRange = C(SteeringRange, 40, 1080, 270);
+        DeadZone = C(DeadZone, 0, 0.5, 0);
+        SteeringCurve = C(SteeringCurve, 0.3, 3, 1);
+        CenterStrength = C(CenterStrength, 0, 1, 0);
+        ShakeStrength = C(ShakeStrength, 0, 1, 0);
+        Smoothness = C(Smoothness, 0, 1, 0);
+        Gas ??= new(); Brake ??= new(); Buttons ??= [];
+        foreach (var p in new[] { Gas, Brake })
+        {
+            p.Min = C(p.Min, 0, 0.9, 0.02);
+            p.Max = C(p.Max, p.Min + 0.05, 1, 0.98);
+            p.Curve = C(p.Curve, 0.3, 3, 1);
+        }
+        return this;
+    }
+}
+
+public sealed class ProfileStore(string dir)
+{
+    static readonly JsonSerializerOptions Json = new() { WriteIndented = true, Converters = { new JsonStringEnumConverter() } };
+
+    public static string DefaultDir => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "WheelPad", "profiles");
+
+    public List<string> Problems { get; } = [];
+
+    public List<Profile> Load()
+    {
+        Directory.CreateDirectory(dir);
+        Problems.Clear();
+        var list = new List<Profile>();
+        foreach (var f in Directory.GetFiles(dir, "*.json").Order())
+        {
+            try { if (JsonSerializer.Deserialize<Profile>(File.ReadAllText(f), Json) is { } p) list.Add(p.Sanitize()); }
+            catch (Exception e) when (e is JsonException or IOException or UnauthorizedAccessException) { Problems.Add(Path.GetFileName(f)); }
+        }
+        if (list.Count == 0) list.Add(new Profile());
+        return list;
+    }
+
+    public void Save(Profile p)
+    {
+        Directory.CreateDirectory(dir);
+        // Write beside, then swap, so a crash never leaves half a file.
+        string path = PathFor(p.Name), tmp = path + ".tmp";
+        File.WriteAllText(tmp, JsonSerializer.Serialize(p.Sanitize(), Json));
+        File.Move(tmp, path, overwrite: true);
+    }
+
+    public void Delete(string name) { var f = PathFor(name); if (File.Exists(f)) File.Delete(f); }
+
+    string PathFor(string name)
+    {
+        var bad = Path.GetInvalidFileNameChars();
+        var s = new string(name.Select(c => bad.Contains(c) || c == '.' ? '_' : c).ToArray()).Trim();
+        return Path.Combine(dir, (s.Length == 0 ? "profile" : s) + ".json");
+    }
+}

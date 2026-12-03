@@ -1,0 +1,27 @@
+# Build output
+bin/
+obj/
+/dist/
+/publish/
+/publish-host/
+/installer/out/
+out/
+
+# Moza's files: no license to share them was found
+MOZA_*.dll
+MOZA_SDK/
+*.msi
+
+# Logs and test results
+*.log
+/spike/*.png
+/spike/failsafe/
+/spike/failsafe-app*/
+/spike/final/
+/assets/preview.png
+
+# Editors
+.vs/
+.vscode/
+.idea/
+*.user
