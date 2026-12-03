@@ -26,9 +26,10 @@ public partial class MainWindow : Window
     readonly (ProgressBar Bar, TextBlock Text)[] _live;
     List<Profile> _profiles = [];
     Profile _cur = new();
-    string _savedName = "";
+    // Changed profiles, with the text typed for each one. Kept until saved, even after switching to another profile.
+    readonly Dictionary<Profile, (string Name, string Game)> _unsaved = [];
     PadButton? _waiting;
-    bool _loading, _busy, _running, _dirty;
+    bool _loading, _busy, _running;
     string _autoGame = "";
     byte _vibL, _vibR;
 
@@ -59,7 +60,8 @@ public partial class MainWindow : Window
         AddSlider(ForcePanel, "Smoothness", 0, 1, .05, "0%", p => p.Smoothness, (p, v) => p.Smoothness = v, "Adds resistance, so the wheel does not swing past the middle. Start at 5%.");
         AddSlider(ForcePanel, "Game shaking", 0, 1, .05, "0%", p => p.ShakeStrength, (p, v) => p.ShakeStrength = v, "Shakes the wheel when the game vibrates the controller. Start at 5%.");
         BuildButtons();
-        LoadProfiles(null);
+        _profiles = _store.Load();
+        ShowList(_profiles[0]);
         if (_store.Problems.Count > 0) Message.Text = "Could not read: " + string.Join(", ", _store.Problems);
 
         _pad.Vibration += (l, r) => { _vibL = l; _vibR = r; };
@@ -72,15 +74,14 @@ public partial class MainWindow : Window
         System.Windows.Interop.HwndSource.FromHwnd(hwnd)!.AddHook((nint h, int msg, nint w, nint l, ref bool handled) => { if (msg == 0x0312 && w == PauseKeyId) { handled = true; TogglePause(); } return 0; });
         if (!RegisterHotKey(hwnd, PauseKeyId, 0x4000 | 0x0002 | 0x0001, 'P')) PauseButton.Content = "Pause"; // another program uses the keys
         Closed += (_, _) => UnregisterHotKey(hwnd, PauseKeyId);
-        NameBox.TextChanged += (_, _) => { if (!_loading) _dirty = true; };
-        GameBox.TextChanged += (_, _) => { if (!_loading) _dirty = true; };
+        NameBox.TextChanged += (_, _) => { if (!_loading) MarkUnsaved(); };
+        GameBox.TextChanged += (_, _) => { if (!_loading) MarkUnsaved(); };
         Closing += (_, e) =>
         {
-            if (!_dirty || shot is not null) return;
+            if (_unsaved.Count == 0 || shot is not null) return;
             StopForces("Forces are off."); // never leave the motor on behind a question
-            var r = MessageBox.Show(this, "You have unsaved changes. Save them before closing?", "WheelPad", MessageBoxButton.YesNoCancel);
-            if (r == MessageBoxResult.Yes) Save_Click(this, new RoutedEventArgs());
-            e.Cancel = r == MessageBoxResult.Cancel || (r == MessageBoxResult.Yes && _dirty); // stay open if saving failed
+            var r = MessageBox.Show(this, $"Not saved: {UnsavedNames()}.\n\nSave before closing?", "WheelPad", MessageBoxButton.YesNoCancel);
+            e.Cancel = r == MessageBoxResult.Cancel || (r == MessageBoxResult.Yes && !SaveAll()); // stay open if saving failed
         };
         Closed += (_, _) => { _reconnect?.Cancel(); _ui.Stop(); _autoTimer.Stop(); _limitTimer.Stop(); _force.Disable(); RestoreLimitNow(); _motor.Dispose(); _engine.Dispose(); _pad.Dispose(); };
         if (start) Loaded += async (_, _) => await StartAsync();
@@ -92,7 +93,12 @@ public partial class MainWindow : Window
 
     (ProgressBar, TextBlock) AddLive(string name)
     {
-        var bar = new ProgressBar { Height = 14, Minimum = name == "Steering" ? -1 : 0, Maximum = 1 };
+        var bar = new ProgressBar { Height = 14, Minimum = name == "Steering" ? -1 : 0, Maximum = 1, BorderThickness = new(1) };
+        // Not the accent color: it can look the same as the empty part.
+        bar.SetResourceReference(ForegroundProperty, "TextFillColorPrimaryBrush");
+        bar.SetResourceReference(BackgroundProperty, "ControlFillColorDefaultBrush");
+        bar.SetResourceReference(BorderBrushProperty, "ControlStrongStrokeColorDefaultBrush");
+        System.Windows.Automation.AutomationProperties.SetName(bar, name);
         var t = new TextBlock { Style = (Style)FindResource("V"), Width = 80 };
         AddLiveRow(name, bar, t);
         return (bar, t);
@@ -159,39 +165,71 @@ public partial class MainWindow : Window
     }
 
     // ---- profiles ----
-    void Edit(Action<Profile> change) { change(_cur); _dirty = true; Message.Text = "Changes are active now. Click Save to keep them."; }
+    void MarkUnsaved() => _unsaved[_cur] = (NameBox.Text, GameBox.Text);
+    string UnsavedNames() => string.Join(", ", _unsaved.Keys.Select(p => p.Name));
 
-    void LoadProfiles(string? select)
+    void Edit(Action<Profile> change) { change(_cur); MarkUnsaved(); Message.Text = "Changes are active now. Click Save to keep them."; }
+
+    void ShowList(Profile select)
     {
-        _profiles = _store.Load();
-        _loading = true; ProfileBox.ItemsSource = _profiles; _loading = false;
-        ProfileBox.SelectedItem = _profiles.FirstOrDefault(p => p.Name == select) ?? _profiles[0];
+        _loading = true;
+        _profiles = [.. _profiles.OrderBy(p => p.Name, StringComparer.CurrentCultureIgnoreCase)];
+        ProfileBox.ItemsSource = null; ProfileBox.ItemsSource = _profiles; // null first, or a new name is not shown
+        ProfileBox.SelectedItem = select;
+        _loading = false;
+        ShowProfile(select);
     }
 
     void Profile_Changed(object s, SelectionChangedEventArgs e)
     {
-        if (_loading || ProfileBox.SelectedItem is not Profile p) return;
+        if (!_loading && ProfileBox.SelectedItem is Profile p) ShowProfile(p);
+    }
+
+    void ShowProfile(Profile p)
+    {
         _loading = true; _waiting = null;
-        _cur = p; _savedName = p.Name; _engine.Profile = p;
-        NameBox.Text = p.Name; GameBox.Text = p.Game; InvertBox.IsChecked = p.InvertSteering;
+        _cur = p; _engine.Profile = p;
+        (NameBox.Text, GameBox.Text) = _unsaved.TryGetValue(p, out var typed) ? typed : (p.Name, p.Game);
+        InvertBox.IsChecked = p.InvertSteering;
         foreach (var r in _refresh) r(p);
-        _loading = false; Message.Text = "";
+        _loading = false; Message.Text = _unsaved.Count == 0 ? "" : $"Not saved yet: {UnsavedNames()}.";
     }
 
     void Save_Click(object s, RoutedEventArgs e)
     {
-        string name = NameBox.Text.Trim();
-        if (name.Length == 0) { Message.Text = "Give the profile a name first."; return; }
-        if (!name.Equals(_savedName, StringComparison.OrdinalIgnoreCase) && _profiles.Any(p => p != _cur && p.Name.Equals(name, StringComparison.OrdinalIgnoreCase))) { Message.Text = "Another profile already has that name."; return; }
-        Try(() =>
-        {
-            string old = _savedName; _cur.Name = name;
-            _cur.Game = GameBox.Text.Trim(); if (_cur.Game.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)) _cur.Game = _cur.Game[..^4];
-            _store.Save(_cur); _dirty = false;
-            if (!old.Equals(name, StringComparison.OrdinalIgnoreCase)) _store.Delete(old);
-            LoadProfiles(name); _dirty = false; Message.Text = "Saved.";
-        });
+        if (SaveProfile(_cur) is { } problem) { Message.Text = problem; return; }
+        ShowList(_cur); Message.Text = _unsaved.Count == 0 ? "Saved." : $"Saved. Not saved yet: {UnsavedNames()}.";
     }
+
+    /// <summary>False if one could not be saved. That one is then shown.</summary>
+    bool SaveAll()
+    {
+        foreach (var p in _unsaved.Keys.ToList())
+            if (SaveProfile(p) is { } problem) { ShowList(p); Message.Text = problem; return false; }
+        return true;
+    }
+
+    /// <summary>Returns what went wrong, or null if it was saved.</summary>
+    string? SaveProfile(Profile p)
+    {
+        string oldName = p.Name, oldGame = p.Game;
+        var (name, game) = _unsaved.TryGetValue(p, out var typed) ? typed : (p.Name, p.Game);
+        name = name.Trim(); game = game.Trim();
+        if (name.Length == 0) return "Give the profile a name first.";
+        if (!name.Equals(oldName, StringComparison.OrdinalIgnoreCase) && NameTaken(name, p)) return "Another profile already uses that name. Choose a different one.";
+        if (game.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)) game = game[..^4];
+        try
+        {
+            p.Name = name; p.Game = game;
+            _store.Save(p);
+            if (!_store.SameFile(oldName, name)) _store.Delete(oldName);
+            _unsaved.Remove(p);
+            return null;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { p.Name = oldName; p.Game = oldGame; return "Could not save: " + e.Message; }
+    }
+
+    bool NameTaken(string name, Profile? except) => _profiles.Any(p => p != except && _store.SameFile(p.Name, name));
 
     void Browse_Click(object s, RoutedEventArgs e)
     {
@@ -203,23 +241,29 @@ public partial class MainWindow : Window
 
     void Copy_Click(object s, RoutedEventArgs e) => Try(() =>
     {
-        string name = _cur.Name + " copy"; for (int i = 2; _profiles.Any(p => p.Name.Equals(name, StringComparison.OrdinalIgnoreCase)); i++) name = $"{_cur.Name} copy {i}";
+        string name = _cur.Name + " copy"; for (int i = 2; NameTaken(name, null); i++) name = $"{_cur.Name} copy {i}";
         var c = new Profile
         {
             Name = name, SteeringRange = _cur.SteeringRange, DeadZone = _cur.DeadZone, SteeringCurve = _cur.SteeringCurve, InvertSteering = _cur.InvertSteering,
             Gas = new() { Min = _cur.Gas.Min, Max = _cur.Gas.Max, Curve = _cur.Gas.Curve }, Brake = new() { Min = _cur.Brake.Min, Max = _cur.Brake.Max, Curve = _cur.Brake.Curve }, Buttons = new(_cur.Buttons), CenterStrength = _cur.CenterStrength, ShakeStrength = _cur.ShakeStrength, Smoothness = _cur.Smoothness,
         };
-        _store.Save(c); LoadProfiles(name); Message.Text = "Copied.";
+        _store.Save(c); _profiles.Add(c); ShowList(c); Message.Text = _unsaved.Count == 0 ? "Copied." : $"Copied. Not saved yet: {UnsavedNames()}.";
     });
 
     void Delete_Click(object s, RoutedEventArgs e)
     {
-        if (MessageBox.Show(this, $"Delete the profile \"{_savedName}\"?", "WheelPad", MessageBoxButton.YesNo) != MessageBoxResult.Yes) return;
-        Try(() => { _store.Delete(_savedName); _dirty = false; LoadProfiles(null); Message.Text = "Deleted."; });
+        if (MessageBox.Show(this, $"Delete the profile \"{_cur.Name}\"?", "WheelPad", MessageBoxButton.YesNo) != MessageBoxResult.Yes) return;
+        Try(() =>
+        {
+            _store.Delete(_cur.Name); _profiles.Remove(_cur); _unsaved.Remove(_cur);
+            if (_profiles.Count == 0) _profiles.Add(new());
+            ShowList(_profiles[0]); Message.Text = _unsaved.Count == 0 ? "Deleted." : $"Deleted. Not saved yet: {UnsavedNames()}.";
+        });
     }
 
     void Try(Action a) { try { a(); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { Message.Text = "Could not save: " + e.Message; } }
-    void Invert_Click(object s, RoutedEventArgs e) => Edit(p => p.InvertSteering = InvertBox.IsChecked == true);
+    // The boxes use Checked and Unchecked, because a screen reader can change a box without a click.
+    void Invert_Changed(object s, RoutedEventArgs e) { if (!_loading) Edit(p => p.InvertSteering = InvertBox.IsChecked == true); }
 
     void AutoSwitch()
     {
@@ -231,13 +275,29 @@ public partial class MainWindow : Window
     }
 
     // ---- forces ----
-    void Force_Click(object s, RoutedEventArgs e)
+    bool _asking; // a question is open, so the box is ticked before forces are on
+
+    void Force_Checked(object s, RoutedEventArgs e)
     {
-        if (ForceBox.IsChecked != true) { StopForces("Forces are off."); return; }
-        if (_engine.Paused) { ForceBox.IsChecked = false; Message.Text = "WheelPad is paused. Resume first."; return; }
-        string hands = _hands == false ? "\n\nHands-off protection is OFF in Pit House." : "";
-        if (MessageBox.Show(this, "The wheel can move by itself. Keep fingers out of the spokes and hold the rim lightly." + hands + "\n\nTurn on wheel forces?", "WheelPad", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) == MessageBoxResult.Yes && !_engine.Paused) _force.Enable();
-        else ForceBox.IsChecked = false;
+        if (_asking) return;
+        _asking = true;
+        Dispatcher.BeginInvoke(AskForces); // later, so a screen reader is not held up by the question
+    }
+
+    void Force_Unchecked(object s, RoutedEventArgs e) { if (_force.Enabled) StopForces("Forces are off."); }
+
+    void AskForces()
+    {
+        try
+        {
+            if (_engine.Paused) { ForceBox.IsChecked = false; Message.Text = "WheelPad is paused. Resume first."; return; }
+            string hands = _hands == false ? "\n\nHands-off protection is OFF in Pit House." : "";
+            bool yes = MessageBox.Show(this, "The wheel can move by itself. Keep fingers out of the spokes and hold the rim lightly." + hands + "\n\nTurn on wheel forces?", "WheelPad", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) == MessageBoxResult.Yes;
+            // Pausing while the question is open clears the box. Then Yes must not turn forces on.
+            if (yes && !_engine.Paused && ForceBox.IsChecked == true) { _force.Enable(); Message.Text = "Forces are on."; }
+            else ForceBox.IsChecked = false;
+        }
+        finally { _asking = false; }
     }
 
     void StopForce_Click(object s, RoutedEventArgs e) => StopForces("Forces stopped.");
@@ -262,12 +322,26 @@ public partial class MainWindow : Window
     double _handsNext, _rangeSince;
     int _rangeSeen;
 
-    void Limit_Click(object s, RoutedEventArgs e)
+    bool _limitAsking;
+
+    void Limit_Unchecked(object s, RoutedEventArgs e) => _limitOn = false;
+
+    void Limit_Checked(object s, RoutedEventArgs e)
     {
-        _limitOn = false;
-        if (LimitBox.IsChecked != true) return;
-        if (MessageBox.Show(this, "This changes a setting on your wheel: how far it can turn.\n\nWheelPad puts the old setting back when you turn this off or close WheelPad. If WheelPad crashes, it does that the next time it starts.\n\nHold the wheel near the middle. Continue?", "WheelPad", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) == MessageBoxResult.Yes) { _limit.Reset(); _rangeSeen = 0; _limitOn = true; }
-        else LimitBox.IsChecked = false;
+        if (_limitAsking) return;
+        _limitAsking = true;
+        Dispatcher.BeginInvoke(AskLimit);
+    }
+
+    void AskLimit()
+    {
+        try
+        {
+            bool yes = MessageBox.Show(this, "This changes a setting on your wheel: how far it can turn.\n\nWheelPad puts the old setting back when you turn this off or close WheelPad. If WheelPad crashes, it does that the next time it starts.\n\nHold the wheel near the middle. Continue?", "WheelPad", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) == MessageBoxResult.Yes;
+            if (yes && LimitBox.IsChecked == true) { _limit.Reset(); _rangeSeen = 0; _limitOn = true; }
+            else LimitBox.IsChecked = false;
+        }
+        finally { _limitAsking = false; }
     }
 
     // Wheel settings can be slow, so they are never read or changed on the window's thread.
@@ -278,8 +352,6 @@ public partial class MainWindow : Window
         var w = _engine.Snapshot().Wheel;
         int range = (int)Math.Round(_cur.SteeringRange);
         if (range != _rangeSeen) { _rangeSeen = range; _rangeSince = now; }
-        // The box can be ticked or cleared without a click, for example by a screen reader.
-        if (LimitBox.IsChecked != true) _limitOn = false;
         bool on = _limitOn, settled = now - _rangeSince > 1000; // not while the slider moves
         bool readHands = _realWheel && w.Connected && now >= _handsNext;
         if (!readHands && !(on && settled) && !(!on && _limit.Pending)) { ShowLimit(); return; }
@@ -351,7 +423,7 @@ public partial class MainWindow : Window
         WheelText.Text = "Wheel: " + w.Status;
         PadText.Text = _reconnect is not null ? "Controller: restarting" : _running ? $"Controller: on, {_engine.Rate:0} updates per second" : "Controller: off";
         if (_force.Enabled) _force.Tick(w.Connected, _cur, _vibL, _vibR, _clock.Elapsed.TotalMilliseconds);
-        if (!_force.Enabled && ForceBox.IsChecked == true) StopForces(_force.Error ?? "Forces are off.");
+        if (!_force.Enabled && !_asking && ForceBox.IsChecked == true) StopForces(_force.Error ?? "Forces are off.");
         StopForceButton.IsEnabled = _force.Enabled;
         if (_engine.Paused) PadText.Text += " (paused)";
         string keys = PauseButton.Content is string c && c.Contains("Ctrl") ? " (Ctrl+Alt+P)" : "";

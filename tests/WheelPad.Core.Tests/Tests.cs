@@ -70,6 +70,13 @@ public class FrameAndProfileTests
         s.Delete(p.Name); Assert.Equal("Default", Assert.Single(s.Load()).Name);
     }
 
+    [Theory]
+    [InlineData("v1.5", "v1_5", true)] [InlineData("F1: 24", "f1_ 24", true)] [InlineData("A", "A", true)] [InlineData("A", "B", false)]
+    public void SameFile(string a, string b, bool want) => Assert.Equal(want, new ProfileStore(Tmp()).SameFile(a, b));
+
+    // Screen readers read this out.
+    [Fact] public void ProfileTextIsItsName() => Assert.Equal("My game", new Profile { Name = "My game" }.ToString());
+
     [Fact]
     public void BrokenFileIsReportedAndSkipped()
     {

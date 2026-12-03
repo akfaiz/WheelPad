@@ -9,7 +9,7 @@
     <Grid DockPanel.Dock="Top" Margin="0,0,0,16">
       <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
       <StackPanel>
-        <TextBlock x:Name="WheelText" FontSize="15" Text="Wheel: starting"/>
+        <TextBlock x:Name="WheelText" FontSize="15" TextWrapping="Wrap" Margin="0,0,16,0" Text="Wheel: starting"/>
         <TextBlock x:Name="PadText" FontSize="15" Margin="0,4,0,0" Text="Controller: off"/>
       </StackPanel>
       <Button x:Name="PauseButton" Grid.Column="1" Content="Pause (Ctrl+Alt+P)" Margin="0,0,10,0" Padding="22,10" FontSize="15" VerticalAlignment="Center" Click="Pause_Click" ToolTip="Releases every input and turns forces off. The keys also work while a game is in front."/>
@@ -19,11 +19,11 @@
     <TextBlock x:Name="Message" DockPanel.Dock="Bottom" TextWrapping="Wrap" Margin="0,12,0,0"/>
     <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,16">
       <TextBlock Text="Profile" Style="{StaticResource L}"/>
-      <ComboBox x:Name="ProfileBox" Width="150" DisplayMemberPath="Name" SelectionChanged="Profile_Changed"/>
+      <ComboBox x:Name="ProfileBox" AutomationProperties.Name="Profile" Width="150" DisplayMemberPath="Name" SelectionChanged="Profile_Changed"/>
       <TextBlock Text="Name" Style="{StaticResource L}" Margin="16,0,8,0"/>
-      <TextBox x:Name="NameBox" Width="120"/>
+      <TextBox x:Name="NameBox" AutomationProperties.Name="Profile name" Width="120"/>
       <TextBlock Text="Game (optional)" Style="{StaticResource L}" Margin="16,0,8,0" ToolTip="WheelPad switches to this profile when this game is in front."/>
-      <TextBox x:Name="GameBox" Width="130" ToolTip="WheelPad switches to this profile when this game is in front. Leave empty to choose profiles yourself."/>
+      <TextBox x:Name="GameBox" AutomationProperties.Name="Game (optional)" Width="130" ToolTip="WheelPad switches to this profile when this game is in front. Leave empty to choose profiles yourself."/>
       <Button x:Name="BrowseButton" Content="Browse..." Margin="6,0,0,0" Click="Browse_Click" ToolTip="Pick the game's program file. Pick the game itself, not its launcher."/>
       <Button Content="Save" Margin="16,0,0,0" Click="Save_Click"/>
       <Button Content="Copy" Margin="8,0,0,0" Click="Copy_Click"/>
@@ -37,13 +37,13 @@
           <Grid x:Name="Live"/>
           <TextBlock Text="Steering" Style="{StaticResource H}" Margin="0,22,0,10"/>
           <StackPanel x:Name="SteerPanel"/>
-          <CheckBox x:Name="InvertBox" Content="Reverse left and right" Margin="0,6,0,0" Click="Invert_Click"/>
-          <CheckBox x:Name="LimitBox" Content="Stop the wheel at this range (always off when WheelPad starts)" Margin="0,6,0,0" Click="Limit_Click" ToolTip="Changes the wheel's own turning limit. WheelPad puts the old one back when you turn this off or close it."/>
+          <CheckBox x:Name="InvertBox" Content="Reverse left and right" Margin="0,6,0,0" Checked="Invert_Changed" Unchecked="Invert_Changed"/>
+          <CheckBox x:Name="LimitBox" Content="Stop the wheel at this range (always off when WheelPad starts)" Margin="0,6,0,0" Checked="Limit_Checked" Unchecked="Limit_Unchecked" ToolTip="Changes the wheel's own turning limit. WheelPad puts the old one back when you turn this off or close it."/>
           <TextBlock x:Name="LimitText" TextWrapping="Wrap" Margin="28,4,0,0" Visibility="Collapsed"/>
           <TextBlock Text="Pedals" Style="{StaticResource H}" Margin="0,22,0,10"/>
           <StackPanel x:Name="PedalPanel"/>
           <TextBlock Text="Wheel forces" Style="{StaticResource H}" Margin="0,22,0,10"/>
-          <CheckBox x:Name="ForceBox" Content="Turn on wheel forces (always off when WheelPad starts)" Click="Force_Click"/>
+          <CheckBox x:Name="ForceBox" Content="Turn on wheel forces (always off when WheelPad starts)" Checked="Force_Checked" Unchecked="Force_Unchecked"/>
           <TextBlock x:Name="HandsText" TextWrapping="Wrap" Margin="0,6,0,0" Text="Hands-off protection: unknown" ToolTip="A Moza safety setting. Change it in Pit House."/>
           <StackPanel x:Name="ForcePanel" Margin="0,6,0,0"/>
         </StackPanel>

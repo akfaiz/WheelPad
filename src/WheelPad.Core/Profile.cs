@@ -40,6 +40,9 @@ public sealed class Profile
         [PadButton.DpadUp] = Inputs.DpadUp, [PadButton.DpadRight] = Inputs.DpadRight, [PadButton.DpadDown] = Inputs.DpadDown, [PadButton.DpadLeft] = Inputs.DpadLeft,
     };
 
+    /// <summary>Screen readers use this for the profile list.</summary>
+    public override string ToString() => Name;
+
     public Profile Sanitize()
     {
         static double C(double v, double lo, double hi, double def) => double.IsFinite(v) ? Math.Clamp(v, lo, hi) : def;
@@ -94,6 +97,9 @@ public sealed class ProfileStore(string dir)
     }
 
     public void Delete(string name) { var f = PathFor(name); if (File.Exists(f)) File.Delete(f); }
+
+    /// <summary>Different names can share one file, because some characters are not allowed in file names.</summary>
+    public bool SameFile(string a, string b) => PathFor(a).Equals(PathFor(b), StringComparison.OrdinalIgnoreCase);
 
     string PathFor(string name)
     {

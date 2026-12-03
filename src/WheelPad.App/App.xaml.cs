@@ -14,7 +14,7 @@ public partial class App : Application
         bool sim = e.Args.Contains("--sim");
         IWheelInput wheel;
         try { wheel = sim ? new SimWheel() : new MozaWheelInput(); }
-        catch (Exception x) { wheel = new BrokenWheel("The Moza SDK could not start: " + x.Message); }
+        catch (Exception x) { wheel = new BrokenWheel("not working. Install Microsoft Visual C++ 2015-2022 (x64), or reinstall WheelPad. Then open it again. Details: " + x.Message); }
         int i = Array.IndexOf(e.Args, "--shot");
         new MainWindow(wheel, sim, i >= 0 && i + 1 < e.Args.Length ? e.Args[i + 1] : null, e.Args.Contains("--start")).Show();
     }
