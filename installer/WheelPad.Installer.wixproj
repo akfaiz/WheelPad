@@ -1,11 +1,11 @@
 <Project Sdk="WixToolset.Sdk/5.0.2">
   <PropertyGroup>
-    <OutputName>WheelPad-Setup-0.1.0</OutputName>
+    <OutputName>WheelPad-Setup-$(Version)</OutputName>
     <InstallerPlatform>x64</InstallerPlatform>
     <Cultures>en-US</Cultures>
     <!-- MOZA_SDK.dll has the language tag "1200,1033", which this check rejects. Every other check stays on. -->
     <SuppressIces>ICE03</SuppressIces>
-    <DefineConstants>Root=$(MSBuildThisFileDirectory)..</DefineConstants>
+    <DefineConstants>Root=$(MSBuildThisFileDirectory)..;AppVersion=$(Version)</DefineConstants>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="WixToolset.UI.wixext" Version="5.0.2" />
