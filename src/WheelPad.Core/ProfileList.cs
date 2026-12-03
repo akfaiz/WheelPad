@@ -1,0 +1,77 @@
+namespace WheelPad;
+
+/// <summary>The open profiles, and which ones have changes that are not saved yet. No window code.</summary>
+public sealed class ProfileList(ProfileStore store)
+{
+    public const string NoName = "Give the profile a name first.", NameUsed = "Another profile already uses that name. Choose a different one.";
+
+    // Changed profiles, with the text typed for each one. Kept until saved, even after switching to another profile.
+    readonly Dictionary<Profile, (string Name, string Game)> _unsaved = [];
+    List<Profile> _all = [];
+
+    /// <summary>A new list every time, in name order.</summary>
+    public List<Profile> All => [.. _all.OrderBy(p => p.Name, StringComparer.CurrentCultureIgnoreCase)];
+    public bool AllSaved => _unsaved.Count == 0;
+    public string UnsavedNames => string.Join(", ", _unsaved.Keys.Select(p => p.Name));
+    public bool IsUnsaved(Profile p) => _unsaved.ContainsKey(p);
+
+    /// <summary>Returns the profile to show first.</summary>
+    public Profile Load() { _all = store.Load(); _unsaved.Clear(); return _all[0]; }
+
+    public void MarkUnsaved(Profile p, string name, string game) => _unsaved[p] = (name, game);
+
+    /// <summary>The text for the name and game boxes.</summary>
+    public (string Name, string Game) Typed(Profile p) => _unsaved.TryGetValue(p, out var typed) ? typed : (p.Name, p.Game);
+
+    public Profile? ForGame(string program) => All.FirstOrDefault(p => p.Game.Length > 0 && p.Game.Equals(program, StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>Returns what went wrong, or null if it was saved.</summary>
+    public string? Save(Profile p)
+    {
+        string oldName = p.Name, oldGame = p.Game;
+        var (name, game) = Typed(p);
+        name = name.Trim(); game = game.Trim();
+        if (name.Length == 0) return NoName;
+        if (!name.Equals(oldName, StringComparison.OrdinalIgnoreCase) && NameTaken(name, p)) return NameUsed;
+        if (game.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)) game = game[..^4];
+        try
+        {
+            p.Name = name; p.Game = game;
+            store.Save(p);
+            if (!store.SameFile(oldName, name)) store.Delete(oldName);
+            _unsaved.Remove(p);
+            return null;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { p.Name = oldName; p.Game = oldGame; return "Could not save: " + e.Message; }
+    }
+
+    /// <summary>Stops at the first one that could not be saved and returns it. Null if all were saved.</summary>
+    public (Profile Profile, string Problem)? SaveAll()
+    {
+        foreach (var p in _unsaved.Keys.ToList()) if (Save(p) is { } problem) return (p, problem);
+        return null;
+    }
+
+    /// <summary>Saves a copy under a free name. The game is not copied.</summary>
+    public Profile Copy(Profile p)
+    {
+        string name = p.Name + " copy"; for (int i = 2; NameTaken(name, null); i++) name = $"{p.Name} copy {i}";
+        var c = new Profile
+        {
+            Name = name, SteeringRange = p.SteeringRange, DeadZone = p.DeadZone, SteeringCurve = p.SteeringCurve, InvertSteering = p.InvertSteering,
+            Gas = new() { Min = p.Gas.Min, Max = p.Gas.Max, Curve = p.Gas.Curve }, Brake = new() { Min = p.Brake.Min, Max = p.Brake.Max, Curve = p.Brake.Curve }, Buttons = new(p.Buttons), CenterStrength = p.CenterStrength, ShakeStrength = p.ShakeStrength, Smoothness = p.Smoothness,
+        };
+        store.Save(c); _all.Add(c);
+        return c;
+    }
+
+    /// <summary>Returns the profile to show next. There is always one.</summary>
+    public Profile Delete(Profile p)
+    {
+        store.Delete(p.Name); _all.Remove(p); _unsaved.Remove(p);
+        if (_all.Count == 0) _all.Add(new());
+        return All[0];
+    }
+
+    bool NameTaken(string name, Profile? except) => _all.Any(p => p != except && store.SameFile(p.Name, name));
+}

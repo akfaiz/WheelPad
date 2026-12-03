@@ -18,6 +18,7 @@ public partial class MainWindow : Window
     readonly nint _hwnd;
     readonly Engine _engine;
     readonly PadClient _pad = new();
+    readonly PadSession _session;
     readonly IWheelForce _motor;
     readonly LimitKeeper _limit;
     readonly bool _realWheel, _brokenWheel;
@@ -29,20 +30,22 @@ public partial class MainWindow : Window
     readonly List<Action<Profile>> _refresh = [];
     readonly Dictionary<PadButton, MapRow> _rows = [];
     readonly AppSettings _settings = AppSettings.Load(AppSettings.DefaultFile);
-    List<Profile> _profiles = [];
+    readonly ProfileList _profiles;
     Profile _cur = new();
-    // Changed profiles, with the text typed for each one. Kept until saved, even after switching to another profile.
-    readonly Dictionary<Profile, (string Name, string Game)> _unsaved = [];
-    bool _loading, _busy, _running, _pauseKeys;
+    bool _loading, _pauseKeys;
     string _autoGame = "";
     byte _vibL, _vibR;
 
     public MainWindow(IWheelInput wheel, bool sim, string? shot, bool start)
     {
+        _profiles = new(_store);
         InitializeComponent();
         _hwnd = TryGetPlatformHandle()!.Handle;
         if (sim) Title = "WheelPad (simulated wheel)";
         _engine = new Engine(wheel);
+        _session = new(_pad, p => _engine.Pad = p);
+        _session.Message += m => Message.Text = m;
+        _session.Gone += () => _vibL = _vibR = 0;
         _motor = wheel is MozaWheelInput ? new DirectInputForce(_hwnd) : new NoForce();
         _force = new ForceController(_motor);
         _realWheel = wheel is MozaWheelInput; _brokenWheel = wheel is BrokenWheel;
@@ -64,8 +67,7 @@ public partial class MainWindow : Window
         AddSlider(ForcePanel, "Smoothness", 0, 1, .05, "0%", p => p.Smoothness, (p, v) => p.Smoothness = v, "Adds resistance, so the wheel does not swing past the middle. Start at 5%.");
         AddSlider(ForcePanel, "Game shaking", 0, 1, .05, "0%", p => p.ShakeStrength, (p, v) => p.ShakeStrength = v, "Shakes the wheel when the game vibrates the controller. Start at 5%.");
         BuildButtons();
-        _profiles = _store.Load();
-        ShowList(_profiles[0]);
+        ShowList(_profiles.Load());
         if (_store.Problems.Count > 0) Message.Text = "Could not read: " + string.Join(", ", _store.Problems);
 
         _pad.Vibration += (l, r) => { _vibL = l; _vibR = r; };
@@ -84,11 +86,11 @@ public partial class MainWindow : Window
         Closing += (_, e) =>
         {
             StopForces("Forces are off."); // while the window still exists, and never left on behind a question
-            if (_unsaved.Count == 0 || shot is not null) return;
-            var r = Ask.OrCancel(_hwnd, $"Not saved: {UnsavedNames()}.\n\nSave before closing?");
+            if (_profiles.AllSaved || shot is not null) return;
+            var r = Ask.OrCancel(_hwnd, $"Not saved: {_profiles.UnsavedNames}.\n\nSave before closing?");
             e.Cancel = r is not (Answer.Yes or Answer.No) || (r == Answer.Yes && !SaveAll()); // stay open if saving failed
         };
-        Closed += (_, _) => { _reconnect?.Cancel(); _ui.Stop(); _autoTimer.Stop(); _limitTimer.Stop(); _force.Disable(); RestoreLimitNow(); _motor.Dispose(); _engine.Dispose(); _pad.Dispose(); };
+        Closed += (_, _) => { _session.Cancel(); _ui.Stop(); _autoTimer.Stop(); _limitTimer.Stop(); _force.Disable(); RestoreLimitNow(); _motor.Dispose(); _engine.Dispose(); _pad.Dispose(); };
         if (start) Opened += async (_, _) => await StartAsync();
         if (shot is not null) Opened += async (_, _) => { await Task.Delay(start ? 15000 : 1500); Shot(shot); Close(); };
     }
@@ -111,11 +113,7 @@ public partial class MainWindow : Window
     // ---- buttons ----
     sealed record MapRow(TextBlock Label, Button Set, Button Clear);
 
-    static readonly PadButton[] MapOrder = [PadButton.LB, PadButton.RB, PadButton.A, PadButton.B, PadButton.X, PadButton.Y, PadButton.Back, PadButton.Start, PadButton.DpadUp, PadButton.DpadDown, PadButton.DpadLeft, PadButton.DpadRight, PadButton.L3, PadButton.R3];
-    PadButton? _waiting;                         // the next wheel button is set for this one
-    readonly Queue<PadButton> _waitingNext = []; // the rest of "Set all buttons"
-    bool _settingAll;
-    double _mapAfter; // a button that bounces must not be set twice
+    readonly ButtonSetup _setup = new();
 
     static string Label(PadButton b) => b switch { PadButton.DpadUp => "D-pad up", PadButton.DpadDown => "D-pad down", PadButton.DpadLeft => "D-pad left", PadButton.DpadRight => "D-pad right", _ => b.ToString() };
 
@@ -149,7 +147,7 @@ public partial class MainWindow : Window
         var row = new MapRow(RowLabel(Label(b), left), new Button { Classes = { "map" } }, new Button { Content = "✕", Padding = new(8, 5), Margin = new(4, 0, 0, 0) });
         AutomationProperties.SetName(row.Clear, "Clear " + Label(b)); ToolTip.SetTip(row.Clear, "Clear");
         row.Set.Click += (_, _) => StartMap(b);
-        row.Clear.Click += (_, _) => { StopMap(); Edit(p => { var d = new Dictionary<PadButton, int>(p.Buttons); d.Remove(b); p.Buttons = d; }); RefreshButtons(); };
+        row.Clear.Click += (_, _) => { StopMap(); Edit(p => ButtonSetup.Clear(p, b)); RefreshButtons(); };
         row.Set.PointerEntered += (_, _) => PointAt(b); row.Set.PointerExited += (_, _) => PointAt(null);
         row.Set.GotFocus += (_, _) => PointAt(b); row.Set.LostFocus += (_, _) => PointAt(null);
         Put(g, row.Set, left ? 0 : 1); Put(g, row.Clear, left ? 1 : 2); Put(g, row.Label, left ? 2 : 0);
@@ -168,14 +166,14 @@ public partial class MainWindow : Window
         {
             bool set = _cur.Buttons.TryGetValue(b, out int i);
             string text = set ? Inputs.Name(i) : "Not set";
-            r.Set.Content = _waiting == b ? "Press now..." : text;
-            r.Set.Classes.Set("waiting", _waiting == b);
+            r.Set.Content = _setup.Waiting == b ? "Press now..." : text;
+            r.Set.Classes.Set("waiting", _setup.Waiting == b);
             r.Clear.IsEnabled = set;
             AutomationProperties.SetName(r.Set, $"Set {Label(b)}. Now: {text}");
         }
-        MapAllButton.IsVisible = _waiting is null; CancelMapButton.IsVisible = _waiting is not null; SkipButton.IsVisible = _settingAll;
-        MapHint.Text = _waiting is not { } w ? "Or click a button on the picture or in a list, then press the wheel button you want."
-            : _settingAll ? $"Press the wheel button for {Label(w)} ({MapOrder.Length - _waitingNext.Count} of {MapOrder.Length})." : $"Press the wheel button for {Label(w)}.";
+        MapAllButton.IsVisible = _setup.Waiting is null; CancelMapButton.IsVisible = _setup.Waiting is not null; SkipButton.IsVisible = _setup.SettingAll;
+        MapHint.Text = _setup.Waiting is not { } w ? "Or click a button on the picture or in a list, then press the wheel button you want."
+            : _setup.SettingAll ? $"Press the wheel button for {Label(w)} ({_setup.Step} of {ButtonSetup.Order.Count})." : $"Press the wheel button for {Label(w)}.";
     }
 
     bool CanMap()
@@ -186,18 +184,17 @@ public partial class MainWindow : Window
 
     void StartMap(PadButton b)
     {
-        bool again = _waiting == b;
+        bool again = _setup.Waiting == b;
         StopMap();
         if (again || !CanMap()) return;
-        _waiting = b; Message.Text = ""; RefreshButtons();
+        _setup.Start(b); Message.Text = ""; RefreshButtons();
     }
 
     void MapAll_Click(object s, RoutedEventArgs e)
     {
         StopMap();
         if (!CanMap()) return;
-        foreach (var b in MapOrder) _waitingNext.Enqueue(b);
-        _settingAll = true; Message.Text = ""; NextMap();
+        _setup.StartAll(); Message.Text = ""; RefreshButtons();
         CancelMapButton.Focus(); // the button that was clicked is now hidden
     }
 
@@ -206,28 +203,25 @@ public partial class MainWindow : Window
 
     void NextMap()
     {
-        if (_waitingNext.TryDequeue(out var b)) { _waiting = b; RefreshButtons(); return; }
-        bool all = _settingAll;
+        if (_setup.Next()) { RefreshButtons(); return; }
+        bool all = _setup.SettingAll;
         StopMap();
-        if (all) Message.Text = _unsaved.ContainsKey(_cur) ? "Done. Click Save to keep the buttons." : "Done. Nothing changed.";
+        if (all) Message.Text = _profiles.IsUnsaved(_cur) ? "Done. Click Save to keep the buttons." : "Done. Nothing changed.";
     }
 
     void StopMap()
     {
-        if (_waiting is null) return;
+        if (_setup.Waiting is null) return;
         bool focus = CancelMapButton.IsFocused || SkipButton.IsFocused;
-        _waiting = null; _settingAll = false; _waitingNext.Clear(); RefreshButtons();
+        _setup.Stop(); RefreshButtons();
         if (focus) MapAllButton.Focus(); // the other two are now hidden
     }
 
     void OnPressed(int input)
     {
-        double now = _clock.Elapsed.TotalMilliseconds;
-        if (_waiting is not { } b || now < _mapAfter) return;
-        _mapAfter = now + 300;
-        string also = string.Join(", ", _cur.Buttons.Where(x => x.Value == input && x.Key != b).Select(x => Label(x.Key)));
-        // Replace the dictionary instead of changing it: the engine thread may be reading the old one.
-        Edit(p => p.Buttons = new(p.Buttons) { [b] = input });
+        if (_setup.Press(_clock.Elapsed.TotalMilliseconds) is not { } b) return;
+        string also = "";
+        Edit(p => also = string.Join(", ", ButtonSetup.Set(p, b, input).Select(Label)));
         Message.Text = $"{Inputs.Name(input)} is set for {Label(b)}." + (also.Length > 0 ? $" It is also set for {also}." : "") + " Click Save to keep it.";
         NextMap();
     }
@@ -272,16 +266,16 @@ public partial class MainWindow : Window
     }
 
     // ---- profiles ----
-    void MarkUnsaved() => _unsaved[_cur] = (NameBox.Text ?? "", GameBox.Text ?? "");
-    string UnsavedNames() => string.Join(", ", _unsaved.Keys.Select(p => p.Name));
+    void MarkUnsaved() => _profiles.MarkUnsaved(_cur, NameBox.Text ?? "", GameBox.Text ?? "");
+    /// <summary>"Saved.", and which profiles still are not.</summary>
+    string WithUnsaved(string done) => _profiles.AllSaved ? done : $"{done} Not saved yet: {_profiles.UnsavedNames}.".TrimStart();
 
     void Edit(Action<Profile> change) { change(_cur); MarkUnsaved(); Message.Text = "Changes are active now. Click Save to keep them."; }
 
     void ShowList(Profile select)
     {
         _loading = true;
-        _profiles = [.. _profiles.OrderBy(p => p.Name, StringComparer.CurrentCultureIgnoreCase)];
-        ProfileBox.ItemsSource = null; ProfileBox.ItemsSource = _profiles; // null first, or a new name is not shown
+        ProfileBox.ItemsSource = null; ProfileBox.ItemsSource = _profiles.All; // null first, or a new name is not shown
         ProfileBox.SelectedItem = select;
         _loading = false;
         ShowProfile(select);
@@ -296,56 +290,31 @@ public partial class MainWindow : Window
     {
         StopMap(); _loading = true;
         _cur = p; _engine.Profile = p;
-        (NameBox.Text, GameBox.Text) = _unsaved.TryGetValue(p, out var typed) ? typed : (p.Name, p.Game);
+        (NameBox.Text, GameBox.Text) = _profiles.Typed(p);
         InvertBox.IsChecked = p.InvertSteering;
         foreach (var r in _refresh) r(p);
-        _loading = false; Message.Text = _unsaved.Count == 0 ? "" : $"Not saved yet: {UnsavedNames()}.";
+        _loading = false; Message.Text = WithUnsaved("");
     }
 
     void Save_Click(object s, RoutedEventArgs e)
     {
-        if (SaveProfile(_cur) is { } problem) { ShowProblem(problem); return; }
-        ShowList(_cur); Message.Text = _unsaved.Count == 0 ? "Saved." : $"Saved. Not saved yet: {UnsavedNames()}.";
+        if (_profiles.Save(_cur) is { } problem) { ShowProblem(problem); return; }
+        ShowList(_cur); Message.Text = WithUnsaved("Saved.");
     }
 
     /// <summary>False if one could not be saved. That one is then shown.</summary>
     bool SaveAll()
     {
-        foreach (var p in _unsaved.Keys.ToList())
-            if (SaveProfile(p) is { } problem) { ShowList(p); ShowProblem(problem); return false; }
-        return true;
+        if (_profiles.SaveAll() is not { } bad) return true;
+        ShowList(bad.Profile); ShowProblem(bad.Problem); return false;
     }
 
     // Show the page where the name can be changed.
     void ShowProblem(string problem)
     {
-        if (problem is NoName or NameUsed) { Tabs.SelectedItem = ProfileTab; Dispatcher.UIThread.Post(() => NameBox.Focus()); }
+        if (problem is ProfileList.NoName or ProfileList.NameUsed) { Tabs.SelectedItem = ProfileTab; Dispatcher.UIThread.Post(() => NameBox.Focus()); }
         Message.Text = problem;
     }
-
-    const string NoName = "Give the profile a name first.", NameUsed = "Another profile already uses that name. Choose a different one.";
-
-    /// <summary>Returns what went wrong, or null if it was saved.</summary>
-    string? SaveProfile(Profile p)
-    {
-        string oldName = p.Name, oldGame = p.Game;
-        var (name, game) = _unsaved.TryGetValue(p, out var typed) ? typed : (p.Name, p.Game);
-        name = name.Trim(); game = game.Trim();
-        if (name.Length == 0) return NoName;
-        if (!name.Equals(oldName, StringComparison.OrdinalIgnoreCase) && NameTaken(name, p)) return NameUsed;
-        if (game.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)) game = game[..^4];
-        try
-        {
-            p.Name = name; p.Game = game;
-            _store.Save(p);
-            if (!_store.SameFile(oldName, name)) _store.Delete(oldName);
-            _unsaved.Remove(p);
-            return null;
-        }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { p.Name = oldName; p.Game = oldGame; return "Could not save: " + e.Message; }
-    }
-
-    bool NameTaken(string name, Profile? except) => _profiles.Any(p => p != except && _store.SameFile(p.Name, name));
 
     async void Browse_Click(object s, RoutedEventArgs e)
     {
@@ -355,26 +324,12 @@ public partial class MainWindow : Window
         Message.Text = $"{GameBox.Text} chosen. Click Save to keep it.";
     }
 
-    void Copy_Click(object s, RoutedEventArgs e) => Try(() =>
-    {
-        string name = _cur.Name + " copy"; for (int i = 2; NameTaken(name, null); i++) name = $"{_cur.Name} copy {i}";
-        var c = new Profile
-        {
-            Name = name, SteeringRange = _cur.SteeringRange, DeadZone = _cur.DeadZone, SteeringCurve = _cur.SteeringCurve, InvertSteering = _cur.InvertSteering,
-            Gas = new() { Min = _cur.Gas.Min, Max = _cur.Gas.Max, Curve = _cur.Gas.Curve }, Brake = new() { Min = _cur.Brake.Min, Max = _cur.Brake.Max, Curve = _cur.Brake.Curve }, Buttons = new(_cur.Buttons), CenterStrength = _cur.CenterStrength, ShakeStrength = _cur.ShakeStrength, Smoothness = _cur.Smoothness,
-        };
-        _store.Save(c); _profiles.Add(c); ShowList(c); Message.Text = _unsaved.Count == 0 ? "Copied." : $"Copied. Not saved yet: {UnsavedNames()}.";
-    });
+    void Copy_Click(object s, RoutedEventArgs e) => Try(() => { ShowList(_profiles.Copy(_cur)); Message.Text = WithUnsaved("Copied."); });
 
     void Delete_Click(object s, RoutedEventArgs e)
     {
         if (!Ask.Question(_hwnd, $"Delete the profile \"{_cur.Name}\"?")) return;
-        Try(() =>
-        {
-            _store.Delete(_cur.Name); _profiles.Remove(_cur); _unsaved.Remove(_cur);
-            if (_profiles.Count == 0) _profiles.Add(new());
-            ShowList(_profiles[0]); Message.Text = _unsaved.Count == 0 ? "Deleted." : $"Deleted. Not saved yet: {UnsavedNames()}.";
-        });
+        Try(() => { ShowList(_profiles.Delete(_cur)); Message.Text = WithUnsaved("Deleted."); });
     }
 
     void Try(Action a) { try { a(); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { Message.Text = "Could not save: " + e.Message; } }
@@ -387,7 +342,7 @@ public partial class MainWindow : Window
         string name; try { using var pr = Process.GetProcessById((int)pid); name = pr.ProcessName; } catch (Exception e) when (e is ArgumentException or InvalidOperationException) { return; }
         if (name == _autoGame) return; // switch once, when a game comes to the front
         _autoGame = name;
-        if (_profiles.FirstOrDefault(p => p.Game.Length > 0 && p.Game.Equals(name, StringComparison.OrdinalIgnoreCase)) is { } m && m != _cur) { ProfileBox.SelectedItem = m; Message.Text = $"Switched to {m.Name}, because its game is in front."; }
+        if (_profiles.ForGame(name) is { } m && m != _cur) { ProfileBox.SelectedItem = m; Message.Text = $"Switched to {m.Name}, because its game is in front."; }
     }
 
     // ---- forces ----
@@ -500,51 +455,31 @@ public partial class MainWindow : Window
     }
 
     // ---- controller ----
-    async void StartStop_Click(object s, RoutedEventArgs e) { if (_running) StopPad("Controller stopped."); else await StartAsync(); }
+    async void StartStop_Click(object s, RoutedEventArgs e) { if (_session.Running) _session.Stop("Controller stopped."); else await StartAsync(); }
 
     async Task StartAsync()
     {
-        if (_busy) return;
-        _busy = true; StartButton.IsEnabled = false; Message.Text = "";
-        try { await _pad.ConnectAsync(); _engine.Pad = _pad; _running = true; Message.Text = ""; }
-        catch (Exception e) when (e is InvalidOperationException or IOException or UnauthorizedAccessException) { Message.Text = e.Message; }
-        finally { _busy = false; StartButton.IsEnabled = true; }
+        if (_session.State == PadState.Starting) return;
+        StartButton.IsEnabled = false;
+        try { await _session.StartAsync(); }
+        finally { StartButton.IsEnabled = true; }
     }
-
-    CancellationTokenSource? _reconnect; // set while waiting for the controller to come back
-
-    // The guard removes a failed controller and starts a new one. Nothing is sent until it is back.
-    async Task ReconnectAsync()
-    {
-        var cts = _reconnect = new CancellationTokenSource();
-        _engine.Pad = null; _vibL = _vibR = 0;
-        Message.Text = "The controller stopped, and every input was released. Restarting it...";
-        bool back = false;
-        try { back = await _pad.ReconnectAsync(20000, cts.Token); }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
-        if (cts.IsCancellationRequested) return; // the user stopped it, or the window closed
-        _reconnect = null;
-        if (back) { _engine.Pad = _pad; Message.Text = "The controller stopped once and was restarted."; }
-        else StopPad("The controller did not come back. Every input was released. Click Start controller to try again.");
-    }
-
-    void StopPad(string msg) { _reconnect?.Cancel(); _reconnect = null; _engine.Pad = null; _pad.Stop(); _running = false; _vibL = _vibR = 0; Message.Text = msg; }
 
     void UpdateLive()
     {
-        if (_running && _reconnect is null && !_pad.IsConnected) _ = ReconnectAsync();
+        _ = _session.CheckAsync();
         var (w, f) = _engine.Snapshot();
         if (_force.Enabled) _force.Tick(w.Connected, _cur, _vibL, _vibR, _clock.Elapsed.TotalMilliseconds);
         if (!_force.Enabled && !_asking && ForceBox.IsChecked == true) StopForces(_force.Error ?? "Forces are off.");
         StopForceButton.IsEnabled = _force.Enabled;
 
         WheelText.Text = "Wheel: " + w.Status;
-        PadText.Text = "Controller: " + (_busy ? "starting" : _reconnect is not null ? "restarting" : _running ? $"on, {_engine.Rate:0} updates per second" : "off") + (_engine.Paused ? " (paused)" : "");
+        PadText.Text = "Controller: " + _session.State switch { PadState.Starting => "starting", PadState.Restarting => "restarting", PadState.On => $"on, {_engine.Rate:0} updates per second", _ => "off" } + (_engine.Paused ? " (paused)" : "");
         ForceText.Text = _force.Enabled ? "Forces: on" : "Forces: off"; ForceText.Classes.Set("on", _force.Enabled);
         NextText.Text = Next(w); NextText.Classes.Set("on", _engine.Paused);
         PauseButton.Content = (_engine.Paused ? "Resume" : "Pause") + (_pauseKeys ? " (Ctrl+Alt+P)" : "");
-        StartButton.Content = _running ? "Stop controller" : "Start controller"; StartButton.Classes.Set("primary", !_running);
-        UnsavedText.IsVisible = _unsaved.ContainsKey(_cur);
+        StartButton.Content = _session.Running ? "Stop controller" : "Start controller"; StartButton.Classes.Set("primary", !_session.Running);
+        UnsavedText.IsVisible = _profiles.IsUnsaved(_cur);
 
         // The bars show the wheel. The picture and the curves show what the game gets.
         double steer = double.IsFinite(w.Angle) ? Math.Clamp(w.Angle / (_cur.SteeringRange / 2), -1, 1) : 0;
@@ -554,10 +489,10 @@ public partial class MainWindow : Window
         switch (Tabs.SelectedIndex)
         {
             case 0:
-                PadPicture.Show(f, _cur, _waiting);
+                PadPicture.Show(f, _cur, _setup.Waiting);
                 foreach (var (b, r) in _rows) r.Label.Classes.Set("on", (f.Buttons & (ushort)b) != 0);
                 PressedText.Text = w.Pressed.Count == 0 ? "Nothing" : string.Join(", ", w.Pressed.Order().Select(Inputs.Name));
-                OutText.Text = f.Buttons == 0 ? "No buttons" : string.Join(", ", MapOrder.Where(b => (f.Buttons & (ushort)b) != 0).Select(Label));
+                OutText.Text = f.Buttons == 0 ? "No buttons" : string.Join(", ", ButtonSetup.Order.Where(b => (f.Buttons & (ushort)b) != 0).Select(Label));
                 break;
             case 1:
                 var p = _cur; SteerCurve.Show(x => Mapper.Steer(x * p.SteeringRange / 2, p) / 32767.0, -1, steer);
@@ -575,12 +510,12 @@ public partial class MainWindow : Window
     /// <summary>What to do now, in one line.</summary>
     string Next(WheelState w) =>
         _engine.Paused ? "Paused. Every input is released and forces are off. Let go of the gas, then click Resume." :
-        _busy ? "Starting the controller. If Windows asks, choose Yes." :
-        _reconnect is not null ? "Wait while the controller restarts." :
+        _session.State == PadState.Starting ? "Starting the controller. If Windows asks, choose Yes." :
+        _session.State == PadState.Restarting ? "Wait while the controller restarts." :
         _brokenWheel ? "Next: fix the wheel problem shown above." :
         !w.Connected ? "Next: turn on the wheel and open Pit House." :
         _cur.Buttons.Count == 0 ? "Next: set your buttons." :
-        !_running ? "Next: start your game and wait until it has loaded. Then click Start controller." :
+        !_session.Running ? "Next: start your game and wait until it has loaded. Then click Start controller." :
         "Ready. Go back to your game.";
 
     void Shot(string path)

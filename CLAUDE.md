@@ -22,7 +22,7 @@ Ask the user before each run of PadHost, `--start`, the app without `--sim`, or 
 - Short statements sharing one long line are deliberate. Match that style and never run `dotnet format` or add a formatter.
 - Leave out `private`, name fields `_camelCase`, and use the one namespace `WheelPad` in every `src` project.
 - Comments and user messages are short, plain English.
-- The window uses code-behind, not MVVM. Dialogs use `Ask` (native Win32 boxes) on purpose, because they wait for the answer.
+- The window uses code-behind, not MVVM. Rules that do not need the window go in plain classes in `WheelPad.Core`, with tests. Dialogs use `Ask` (native Win32 boxes) on purpose, because they wait for the answer.
 
 ## Safety rules
 
@@ -42,8 +42,8 @@ Ask the user before each run of PadHost, `--start`, the app without `--sim`, or 
 
 ## Change together
 
-- `PadButton` values: `Host.ToState` repeats the numbers by hand. The button lists are in `MainWindow.axaml.cs` (`MapOrder`, `BuildButtons`) and `Views.cs`.
-- A new `Profile` setting also needs `Sanitize`, a control in `MainWindow`, and `Copy_Click`, which copies each setting by hand.
+- `PadButton` values: `Host.ToState` repeats the numbers by hand. The button lists are `ButtonSetup.Order`, `BuildButtons` in `MainWindow.axaml.cs`, and `Views.cs`.
+- A new `Profile` setting also needs `Sanitize`, a control in `MainWindow`, and `ProfileList.Copy`, which copies each setting by hand.
 - `PadFrame`: keep `Size`, `Write` and `Read` in step. `spike/FailsafeTest` compiles this file directly.
 - Tab order in `MainWindow.axaml` and the `Tabs.SelectedIndex` switch in `MainWindow.axaml.cs`.
 - Color keys in `App.axaml`: both Light and Dark.

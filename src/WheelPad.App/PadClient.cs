@@ -6,7 +6,7 @@ using System.Security.Principal;
 namespace WheelPad;
 
 /// <summary>Starts the controller program (admin prompt) and sends it controller states.</summary>
-sealed class PadClient : IVirtualPad
+sealed class PadClient : IPadLink
 {
     readonly Lock _gate = new();
     readonly byte[] _buf = new byte[PadFrame.Size];
