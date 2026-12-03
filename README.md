@@ -109,7 +109,7 @@ Your profiles and logs stay. Delete `%APPDATA%\WheelPad` and `%LOCALAPPDATA%\Whe
 
 ## For developers
 
-See [CONTRIBUTING.md](CONTRIBUTING.md).
+See [CONTRIBUTING.md](CONTRIBUTING.md). Changes are in [CHANGELOG.md](CHANGELOG.md).
 
 ## License
 

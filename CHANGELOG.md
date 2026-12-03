@@ -1,0 +1,25 @@
+# Changelog
+
+What changed in WheelPad, newest first. It follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
+
+## [Unreleased]
+
+### Added
+
+- Use a Moza steering wheel as an Xbox 360 controller on Windows.
+- Set the steering range, dead zone and curve, and how the gas and brake pedals work.
+- Profiles that switch by themselves when their game is in front.
+- Wheel forces: center pull, smoothness and game shaking. They are off every time WheelPad starts.
+- Pause with Ctrl+Alt+P, which releases every input and turns forces off.
+- Stop the wheel at the chosen range.
+- Restart the controller if it stops.
+- A setup file.
+- A picture of the controller that shows what the game gets. Click a part to set its button.
+- **Set all buttons**, which asks for every button one by one.
+- Colors: same as Windows, light or dark.
+- A line that says what to do next, and a **Not saved** label.
+- Live graphs for steering and pedals.
+- Buttons that open the profiles and logs folders.
+- A warning when another program uses Ctrl+Alt+P.
+- The Moza SDK files WheelPad needs, and the license files that came with them.
+- Automatic checks on GitHub, and releases from version tags.
