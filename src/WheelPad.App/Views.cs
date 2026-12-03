@@ -98,8 +98,8 @@ public sealed class PadView : Drawn
     static readonly Cursor Hand = new(StandardCursorType.Hand);
 
     uint _pressed, _set;
-    double _steer, _left, _right;
-    Point _look; // up is below 0, as on the screen
+    double _left, _right;
+    Point _leftStick, _rightStick; // up is below 0, as on the screen
     PadButton? _waiting, _pointed;
 
     public event Action<PadButton>? PartClicked;
@@ -114,9 +114,9 @@ public sealed class PadView : Drawn
     public void Show(PadFrame f, Profile p, PadButton? waiting)
     {
         uint set = 0; foreach (var b in p.Buttons.Keys) set |= (uint)b;
-        var now = ((uint)f.Buttons, set, f.Lx / 32767.0, new Point(f.Rx / 32767.0, f.Ry / -32767.0), f.Lt / 255.0, f.Rt / 255.0, waiting);
-        if (now == (_pressed, _set, _steer, _look, _left, _right, _waiting)) return;
-        (_pressed, _set, _steer, _look, _left, _right, _waiting) = now;
+        var now = ((uint)f.Buttons, set, new Point(f.Lx / 32767.0, f.Ly / -32767.0), new Point(f.Rx / 32767.0, f.Ry / -32767.0), f.Lt / 255.0, f.Rt / 255.0, waiting);
+        if (now == (_pressed, _set, _leftStick, _rightStick, _left, _right, _waiting)) return;
+        (_pressed, _set, _leftStick, _rightStick, _left, _right, _waiting) = now;
         InvalidateVisual();
     }
 
@@ -180,7 +180,7 @@ public sealed class PadView : Drawn
         foreach (var p in Parts)
         {
             bool on = (_pressed & (uint)p.Button) != 0, set = (_set & (uint)p.Button) != 0;
-            Point stick = p.Button == PadButton.L3 ? new(_steer, 0) : p.Button == PadButton.R3 ? _look : default;
+            Point stick = p.Button == PadButton.L3 ? _leftStick : p.Button == PadButton.R3 ? _rightStick : default;
             using var moved = dc.PushTransform(Matrix.CreateTranslation(stick.X * StickTravel, stick.Y * StickTravel));
             var edge = _waiting == p.Button ? Waiting() : _pointed == p.Button ? new Pen(text, 3) : set ? pen : new Pen(line, 1.5, DashStyle.Dash);
             dc.DrawGeometry(on ? active : set ? part : hollow, edge, p.Shape);

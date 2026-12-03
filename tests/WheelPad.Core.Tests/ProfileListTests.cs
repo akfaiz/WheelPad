@@ -106,6 +106,7 @@ public class ProfileListTests
         var l = Make("A"); var a = Get(l, "A");
         a.Game = "game"; a.SteeringRange = 300; a.DeadZone = .1; a.SteeringCurve = 2; a.InvertSteering = true; a.CenterStrength = .1; a.ShakeStrength = .2; a.Smoothness = .3;
         a.Gas = new() { Min = .1, Max = .8, Curve = 2 }; a.Brake = new() { Min = .2, Max = .7, Curve = 1.5 }; a.Buttons = new() { [PadButton.Y] = 12 };
+        a.Clutch = new() { Min = .3, Max = .6, Curve = 2.5 }; a.ClutchUse = ClutchUse.LeftStickDown;
         var c = l.Copy(a);
         Assert.Equal("", c.Game);
         var normal = new Profile();
@@ -115,7 +116,7 @@ public class ProfileListTests
             Assert.True(Text(a) != Text(normal), $"Give {f.Name} a value that is not the normal one in this test");
             Assert.True(Text(a) == Text(c), $"{f.Name} was not copied");
         }
-        Assert.NotSame(a.Gas, c.Gas); Assert.NotSame(a.Brake, c.Brake); Assert.NotSame(a.Buttons, c.Buttons);
+        Assert.NotSame(a.Gas, c.Gas); Assert.NotSame(a.Brake, c.Brake); Assert.NotSame(a.Clutch, c.Clutch); Assert.NotSame(a.Buttons, c.Buttons);
     }
 
     [Fact]

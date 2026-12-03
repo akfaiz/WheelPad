@@ -12,6 +12,9 @@ public enum PadButton : uint
     LookUp = 0x10000, LookDown = 0x20000, LookLeft = 0x40000, LookRight = 0x80000,
 }
 
+/// <summary>What the clutch pedal pushes, gradually. An Xbox controller has no clutch.</summary>
+public enum ClutchUse { None, RightStickUp, RightStickDown, LeftStickUp, LeftStickDown }
+
 public sealed class PedalSettings
 {
     /// <summary>Pedal travel (0..1) that counts as not pressed / fully pressed.</summary>
@@ -35,6 +38,8 @@ public sealed class Profile
     public double Smoothness { get; set; }
     public PedalSettings Gas { get; set; } = new();
     public PedalSettings Brake { get; set; } = new();
+    public PedalSettings Clutch { get; set; } = new();
+    public ClutchUse ClutchUse { get; set; }
     /// <summary>Wheel input for each controller button.</summary>
     public Dictionary<PadButton, int> Buttons { get; set; } = new()
     {
@@ -56,8 +61,9 @@ public sealed class Profile
         CenterStrength = C(CenterStrength, 0, 1, 0);
         ShakeStrength = C(ShakeStrength, 0, 1, 0);
         Smoothness = C(Smoothness, 0, 1, 0);
-        Gas ??= new(); Brake ??= new(); Buttons ??= [];
-        foreach (var p in new[] { Gas, Brake })
+        if (!Enum.IsDefined(ClutchUse)) ClutchUse = ClutchUse.None;
+        Gas ??= new(); Brake ??= new(); Clutch ??= new(); Buttons ??= [];
+        foreach (var p in new[] { Gas, Brake, Clutch })
         {
             p.Min = C(p.Min, 0, 0.9, 0.02);
             p.Max = C(p.Max, p.Min + 0.05, 1, 0.98);

@@ -51,8 +51,9 @@ The first time you start the controller, WheelPad installs the HIDMaestro driver
 | Skip game dead zone | Raise it if small turns do nothing. Lower it if the car twitches. |
 | Curve | 1 is a straight line. Higher is calmer near the middle. |
 | Reverse left and right | Use it if the car steers the wrong way. |
-| Gas/Brake starts at | Pedal travel to ignore at the top. |
-| Gas/Brake full at | Pedal travel that counts as fully pressed. |
+| Clutch pushes | Off, or the stick direction the clutch pushes. In your game, set that direction as the clutch. |
+| Gas/Brake/Clutch starts at | Pedal travel to ignore at the top. |
+| Gas/Brake/Clutch full at | Pedal travel that counts as fully pressed. |
 | Stop the wheel at this range | Makes the wheel stop turning at your range. It changes a setting on the wheel, and is always off when WheelPad starts. |
 | Center pull | Pulls the wheel back to the middle. Begin at 5%. |
 | Smoothness | Adds resistance, so the wheel doesn't swing past the middle. Begin at 5%. |
@@ -63,6 +64,8 @@ The first time you start the controller, WheelPad installs the HIDMaestro driver
 | Game (optional) | WheelPad switches to this profile when the game is in front. Click **Browse** to pick the game, not its launcher. |
 
 Gas is the right trigger and brake is the left trigger.
+
+**Clutch:** an Xbox controller has no clutch, so WheelPad can push a stick instead. This works only in games that let you choose a stick direction as the clutch. The left stick can disturb steering in some games, and the right stick can move the camera. You can still set the clutch as a button on the **Buttons** page. It counts as pressed past the halfway point.
 
 **Look up, down, left and right** on the **Buttons** page let wheel buttons push the right stick. Most games use it to move the camera. It always pushes fully. To use the wheel's D-pad for this, also clear the D-pad rows, or the game gets both.
 

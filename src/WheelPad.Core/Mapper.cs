@@ -12,7 +12,15 @@ public static class Mapper
         uint held = 0;
         foreach (var (pad, input) in p.Buttons) if (w.Pressed.Contains(input)) held |= (uint)pad;
         var (rx, ry) = Look(held);
-        return new PadFrame((ushort)(held & 0xFFFF), Pedal(w.Brake, p.Brake), Pedal(w.Gas, p.Gas), Steer(w.Angle, p), 0, rx, ry);
+        int clutch = p.ClutchUse == ClutchUse.None ? 0 : (int)Math.Round(Travel(w.Clutch, p.Clutch) * 32767), ly = 0, look = ry;
+        switch (p.ClutchUse)
+        {
+            case ClutchUse.RightStickUp: look += clutch; break;
+            case ClutchUse.RightStickDown: look -= clutch; break;
+            case ClutchUse.LeftStickUp: ly = clutch; break;
+            case ClutchUse.LeftStickDown: ly = -clutch; break;
+        }
+        return new PadFrame((ushort)(held & 0xFFFF), Pedal(w.Brake, p.Brake), Pedal(w.Gas, p.Gas), Steer(w.Angle, p), (short)ly, rx, (short)Math.Clamp(look, -32767, 32767));
     }
 
     /// <summary>The right stick for the Look buttons held. Opposite ones cancel out.</summary>
@@ -43,10 +51,8 @@ public static class Mapper
         return (short)Math.Round(Math.Sign(x) * Math.Min(1, y) * 32767);
     }
 
-    public static byte Pedal(double v, PedalSettings s)
-    {
-        if (!double.IsFinite(v)) return 0;
-        double x = Math.Clamp((v - s.Min) / (s.Max - s.Min), 0, 1);
-        return (byte)Math.Round(Math.Pow(x, s.Curve) * 255);
-    }
+    public static byte Pedal(double v, PedalSettings s) => (byte)Math.Round(Travel(v, s) * 255);
+
+    /// <summary>How far the pedal counts as pressed, 0..1.</summary>
+    public static double Travel(double v, PedalSettings s) => double.IsFinite(v) ? Math.Pow(Math.Clamp((v - s.Min) / (s.Max - s.Min), 0, 1), s.Curve) : 0;
 }

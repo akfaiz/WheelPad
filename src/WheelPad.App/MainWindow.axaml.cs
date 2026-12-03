@@ -59,15 +59,16 @@ public partial class MainWindow : Window
         AddSlider(SteerPanel, () => T($"Range"), 90, 900, 10, "0°", p => p.SteeringRange, (p, v) => p.SteeringRange = v, () => T($"How far you turn the wheel for full steering, from one end to the other. Smaller is faster."));
         AddSlider(SteerPanel, () => T($"Skip game dead zone"), 0, .4, .01, "0%", p => p.DeadZone, (p, v) => p.DeadZone = v, () => T($"Raise this if small turns do nothing in the game. Lower it if the car twitches."));
         AddSlider(SteerPanel, () => T($"Curve"), .5, 2.5, .1, "0.0", p => p.SteeringCurve, (p, v) => p.SteeringCurve = v, () => T($"1 is a straight line. Higher is calmer near the center."));
-        foreach (var (gas, panel, get) in new (bool, Panel, Func<Profile, PedalSettings>)[] { (true, GasPanel, p => p.Gas), (false, BrakePanel, p => p.Brake) })
+        foreach (var (pedal, panel, get) in new (int, Panel, Func<Profile, PedalSettings>)[] { (0, GasPanel, p => p.Gas), (1, BrakePanel, p => p.Brake), (2, ClutchPanel, p => p.Clutch) })
         {
-            AddSlider(panel, () => gas ? T($"Gas starts at") : T($"Brake starts at"), 0, .4, .01, "0%", p => get(p).Min, (p, v) => get(p).Min = v, () => T($"Pedal travel ignored at the top."));
-            AddSlider(panel, () => gas ? T($"Gas full at") : T($"Brake full at"), .5, 1, .01, "0%", p => get(p).Max, (p, v) => get(p).Max = v, () => T($"Pedal travel that counts as fully pressed."));
-            AddSlider(panel, () => gas ? T($"Gas curve") : T($"Brake curve"), .5, 2.5, .1, "0.0", p => get(p).Curve, (p, v) => get(p).Curve = v, () => T($"1 is a straight line. Higher is gentler at first."));
+            AddSlider(panel, () => pedal switch { 0 => T($"Gas starts at"), 1 => T($"Brake starts at"), _ => T($"Clutch starts at") }, 0, .4, .01, "0%", p => get(p).Min, (p, v) => get(p).Min = v, () => T($"Pedal travel ignored at the top."));
+            AddSlider(panel, () => pedal switch { 0 => T($"Gas full at"), 1 => T($"Brake full at"), _ => T($"Clutch full at") }, .5, 1, .01, "0%", p => get(p).Max, (p, v) => get(p).Max = v, () => T($"Pedal travel that counts as fully pressed."));
+            AddSlider(panel, () => pedal switch { 0 => T($"Gas curve"), 1 => T($"Brake curve"), _ => T($"Clutch curve") }, .5, 2.5, .1, "0.0", p => get(p).Curve, (p, v) => get(p).Curve = v, () => T($"1 is a straight line. Higher is gentler at first."));
         }
         AddSlider(ForcePanel, () => T($"Center pull"), 0, 1, .05, "0%", p => p.CenterStrength, (p, v) => p.CenterStrength = v, () => T($"Pulls the wheel back to the middle. Start at 5%."));
         AddSlider(ForcePanel, () => T($"Smoothness"), 0, 1, .05, "0%", p => p.Smoothness, (p, v) => p.Smoothness = v, () => T($"Adds resistance, so the wheel does not swing past the middle. Start at 5%."));
         AddSlider(ForcePanel, () => T($"Game shaking"), 0, 1, .05, "0%", p => p.ShakeStrength, (p, v) => p.ShakeStrength = v, () => T($"Shakes the wheel when the game vibrates the controller. Start at 5%."));
+        Text(ShowClutchUses); _refresh.Add(p => { ClutchBox.SelectedIndex = (int)p.ClutchUse; ShowClutch(); });
         BuildButtons();
         ShowList(_profiles.Load());
         string unread = string.Join(", ", _store.Problems);
@@ -116,6 +117,24 @@ public partial class MainWindow : Window
         _refresh.Add(p => { s.Value = get(p); v.Text = s.Value.ToString(fmt); });
         panel.Children.Add(g);
     }
+
+    // ---- clutch ----
+    // In the order of ClutchUse.
+    void ShowClutchUses()
+    {
+        bool was = _loading; _loading = true;
+        ClutchBox.ItemsSource = new[] { T($"Off"), T($"Right stick up"), T($"Right stick down"), T($"Left stick up"), T($"Left stick down") };
+        ClutchBox.SelectedIndex = (int)_cur.ClutchUse;
+        _loading = was;
+    }
+
+    void Clutch_Changed(object s, SelectionChangedEventArgs e)
+    {
+        if (_loading || ClutchBox.SelectedIndex < 0) return;
+        Edit(p => p.ClutchUse = (ClutchUse)ClutchBox.SelectedIndex); ShowClutch();
+    }
+
+    void ShowClutch() => ClutchPanel.IsEnabled = _cur.ClutchUse != ClutchUse.None;
 
     // ---- buttons ----
     sealed record MapRow(TextBlock Label, Button Set, Button Clear);
@@ -546,8 +565,10 @@ public partial class MainWindow : Window
                 var p = _cur; SteerCurve.Show(x => Mapper.Steer(x * p.SteeringRange / 2, p) / 32767.0, -1, steer);
                 break;
             case 2:
-                PedalSettings gas = _cur.Gas, brake = _cur.Brake;
+                PedalSettings gas = _cur.Gas, brake = _cur.Brake, clutch = _cur.Clutch;
                 GasCurve.Show(x => Mapper.Pedal(x, gas) / 255.0, 0, w.Gas); BrakeCurve.Show(x => Mapper.Pedal(x, brake) / 255.0, 0, w.Brake);
+                bool clutchOn = _cur.ClutchUse != ClutchUse.None;
+                ClutchCurve.Show(x => clutchOn ? Mapper.Travel(x, clutch) : 0, 0, w.Clutch);
                 break;
             case 3:
                 VibText.Text = _vibL + _vibR == 0 ? T($"Game vibration: none") : T($"Game vibration: {_vibL / 255.0:0%} heavy, {_vibR / 255.0:0%} light");

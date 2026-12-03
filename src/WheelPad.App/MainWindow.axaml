@@ -85,6 +85,18 @@
         <StackPanel Spacing="22">
           <Grid ColumnDefinitions="*,28,150"><StackPanel><TextBlock Text="{w:Tr 'Gas'}" Classes="h"/><StackPanel x:Name="GasPanel"/></StackPanel><w:CurveView x:Name="GasCurve" Grid.Column="2" Width="150" Height="150" VerticalAlignment="Top"/></Grid>
           <Grid ColumnDefinitions="*,28,150"><StackPanel><TextBlock Text="{w:Tr 'Brake'}" Classes="h"/><StackPanel x:Name="BrakePanel"/></StackPanel><w:CurveView x:Name="BrakeCurve" Grid.Column="2" Width="150" Height="150" VerticalAlignment="Top"/></Grid>
+          <Grid ColumnDefinitions="*,28,150">
+            <StackPanel>
+              <TextBlock Text="{w:Tr 'Clutch'}" Classes="h"/>
+              <Grid ColumnDefinitions="150,*" RowDefinitions="Auto,Auto" Margin="0,2,0,8">
+                <TextBlock Text="{w:Tr 'Clutch pushes'}" VerticalAlignment="Center"/>
+                <ComboBox x:Name="ClutchBox" Grid.Column="1" Width="220" HorizontalAlignment="Left" AutomationProperties.Name="{w:Tr 'Clutch pushes'}" SelectionChanged="Clutch_Changed"/>
+                <TextBlock Grid.Row="1" Grid.Column="1" Classes="quiet" Margin="0,4,0,0" Text="{w:Tr 'An Xbox controller has no clutch, so set the same stick direction as the clutch in your game. The left stick can disturb steering, and the right stick can move the camera.'}"/>
+              </Grid>
+              <StackPanel x:Name="ClutchPanel"/>
+            </StackPanel>
+            <w:CurveView x:Name="ClutchCurve" Grid.Column="2" Width="150" Height="150" VerticalAlignment="Top"/>
+          </Grid>
           <TextBlock Classes="quiet" Text="{w:Tr 'Across: your pedal. Up: what the game gets. The dot is where the pedal is now.'}"/>
         </StackPanel>
       </ScrollViewer></TabItem>

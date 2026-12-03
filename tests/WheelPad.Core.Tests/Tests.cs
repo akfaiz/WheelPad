@@ -70,6 +70,35 @@ public class MapperTests
         Assert.DoesNotContain(Enum.GetValues<PadButton>(), x => Mapper.Sends(default, x));
     }
 
+    static PadFrame Clutch(ClutchUse use, double v, params PadButton[] held)
+    {
+        var w = new WheelState { Connected = true, Clutch = v }; var p = P(); p.ClutchUse = use; p.Buttons = [];
+        foreach (var b in held) { int i = p.Buttons.Count + 1; p.Buttons[b] = i; w.Pressed.Add(i); }
+        return Mapper.Map(w, p);
+    }
+
+    [Theory]
+    [InlineData(ClutchUse.None, 0, 0)] [InlineData(ClutchUse.RightStickUp, 0, 32767)] [InlineData(ClutchUse.RightStickDown, 0, -32767)] [InlineData(ClutchUse.LeftStickUp, 32767, 0)] [InlineData(ClutchUse.LeftStickDown, -32767, 0)]
+    public void ClutchPushesOnlyItsStick(ClutchUse use, int ly, int ry)
+    {
+        Assert.Equal(new PadFrame(0, 0, 0, 0, (short)ly, 0, (short)ry), Clutch(use, 1));
+        Assert.Equal(default, Clutch(use, 0)); Assert.Equal(default, Clutch(use, double.NaN));
+    }
+
+    [Fact] public void ClutchIsGradual() => Assert.InRange(Clutch(ClutchUse.RightStickUp, .5).Ry, 16383, 16384);
+
+    [Fact]
+    public void ClutchAndLookTogetherStayInRange()
+    {
+        Assert.Equal(32767, Clutch(ClutchUse.RightStickUp, 1, PadButton.LookUp).Ry);
+        Assert.Equal(-32767, Clutch(ClutchUse.RightStickDown, 1, PadButton.LookDown).Ry);
+        Assert.Equal(0, Clutch(ClutchUse.RightStickUp, 1, PadButton.LookDown).Ry);
+    }
+
+    [Fact] public void ClutchLeavesSteeringAlone() { var w = new WheelState { Connected = true, Angle = 135, Clutch = 1 }; var p = P(); p.ClutchUse = ClutchUse.LeftStickUp; Assert.Equal((32767, 32767), (Mapper.Map(w, p).Lx, Mapper.Map(w, p).Ly)); }
+    [Fact] public void BadClutchUseIsOff() => Assert.Equal(ClutchUse.None, new Profile { ClutchUse = (ClutchUse)99 }.Sanitize().ClutchUse);
+    [Fact] public void DisconnectedReleasesClutch() => Assert.Equal(default, Mapper.Map(new WheelState { Clutch = 1 }, new Profile { ClutchUse = ClutchUse.LeftStickUp }));
+
     [Fact]
     public void DisconnectedReleasesLook()
     {
@@ -118,9 +147,9 @@ public class FrameAndProfileTests
     public void SaveLoad()
     {
         var s = new ProfileStore(Tmp());
-        var p = new Profile { Name = "My game: test/..", Game = "MyGame", SteeringRange = 300 }; p.Buttons[PadButton.Y] = 12; p.Buttons[PadButton.LookLeft] = 13; s.Save(p);
+        var p = new Profile { Name = "My game: test/..", Game = "MyGame", SteeringRange = 300 }; p.Buttons[PadButton.Y] = 12; p.Buttons[PadButton.LookLeft] = 13; p.ClutchUse = ClutchUse.RightStickDown; p.Clutch.Min = .2; s.Save(p);
         var q = Assert.Single(s.Load());
-        Assert.Equal(("My game: test/..", "MyGame", 300d, 12, 13), (q.Name, q.Game, q.SteeringRange, q.Buttons[PadButton.Y], q.Buttons[PadButton.LookLeft]));
+        Assert.Equal(("My game: test/..", "MyGame", 300d, 12, 13, ClutchUse.RightStickDown, .2), (q.Name, q.Game, q.SteeringRange, q.Buttons[PadButton.Y], q.Buttons[PadButton.LookLeft], q.ClutchUse, q.Clutch.Min));
         s.Delete(p.Name); Assert.Equal("Default", Assert.Single(s.Load()).Name);
     }
 
