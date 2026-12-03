@@ -21,6 +21,8 @@ dist\WheelPad.exe --sim             # runs with a pretend wheel
 | `tests` | Automatic tests |
 | `spike` | Small test programs |
 
+To see how they work together, read [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+
 ## Commit messages
 
 Start each message with its type, like `fix: keep the profile after a rename`.
