@@ -70,6 +70,17 @@ public class ProfileListTests
     }
 
     [Fact]
+    public void A_rename_that_cannot_remove_the_old_file_leaves_only_the_old_file()
+    {
+        var l = Make("A"); var a = Get(l, "A");
+        l.MarkUnsaved(a, "New", "game");
+        using (File.Open(Path.Combine(_dir, "A.json"), FileMode.Open, FileAccess.Read, FileShare.Read))
+            Assert.StartsWith("Could not save: ", l.Save(a));
+        Assert.Equal(["A.json"], Files()); Assert.Equal(("A", ""), (a.Name, a.Game)); Assert.Equal(("New", "game"), l.Typed(a));
+        Assert.Null(l.Save(a)); Assert.Equal(["New.json"], Files());
+    }
+
+    [Fact]
     public void Save_all_stops_at_the_first_problem()
     {
         var l = Make("A", "B"); Profile a = Get(l, "A"), b = Get(l, "B");

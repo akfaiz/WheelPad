@@ -38,7 +38,16 @@ public sealed class ProfileList(ProfileStore store)
         {
             p.Name = name; p.Game = game;
             store.Save(p);
-            if (!store.SameFile(oldName, name)) store.Delete(oldName);
+            if (!store.SameFile(oldName, name))
+            {
+                try { store.Delete(oldName); }
+                catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+                {
+                    // Undo, so one profile never has two files.
+                    try { store.Delete(name); } catch (Exception x) when (x is IOException or UnauthorizedAccessException) { }
+                    throw;
+                }
+            }
             _unsaved.Remove(p);
             return null;
         }
