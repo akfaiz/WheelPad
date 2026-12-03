@@ -25,7 +25,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          fetch-depth: 0 # the release notes need the history and the tags
+          fetch-depth: 0 # to check that the tag is in main
           persist-credentials: false
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
@@ -39,6 +39,11 @@ jobs:
           git merge-base --is-ancestor HEAD origin/main
           if ($LASTEXITCODE) { throw 'The tag must be on a commit in main' }
           "version=$version" | Add-Content $env:GITHUB_OUTPUT
+      - name: Get the release notes from the changelog
+        shell: pwsh
+        env:
+          APP_VERSION: ${{ steps.version.outputs.version }}
+        run: .github/scripts/release-notes.ps1 -Version $env:APP_VERSION
       - name: Run unit tests
         run: dotnet test tests/WheelPad.Core.Tests --nologo
       - name: Build the setup file
@@ -53,9 +58,8 @@ jobs:
         run: |
           $msi = "WheelPad-Setup-$env:APP_VERSION.msi"
           New-Item -ItemType Directory release | Out-Null
-          Copy-Item "installer/out/$msi" release
+          Copy-Item "installer/out/$msi", release-notes.md release
           "$((Get-FileHash "release/$msi").Hash.ToLower())  $msi" | Set-Content "release/$msi.sha256"
-          .github/scripts/release-notes.ps1 -Version $env:APP_VERSION -Notes release/release-notes.md
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: release

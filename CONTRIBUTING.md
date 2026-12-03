@@ -38,13 +38,17 @@ Start each message with its type, like `fix: keep the profile after a rename`.
 
 Add `!` for a change that breaks something for users, like `feat!: use a new profile format`.
 
+## Changelog
+
+Add changes that users notice to **Unreleased** in [CHANGELOG.md](CHANGELOG.md).
+
 ## Checks
 
 GitHub runs the tests and builds the setup file for every pull request and every push to `main`.
 
 ## Make a release
 
-1. Change the version in `Directory.Build.props` and commit it to `main`.
+1. Change the version in `Directory.Build.props`. In `CHANGELOG.md`, put the changes under a heading like `## [0.2.0] - 2026-12-31` and leave **Unreleased** empty. Commit both to `main`.
 2. Create a tag with the same version and push it:
 
 ```powershell
@@ -52,4 +56,4 @@ git tag v0.2.0
 git push origin v0.2.0
 ```
 
-GitHub then builds the setup file and publishes the release. Its notes list the `feat:`, `fix:` and `perf:` commits since the last one. The tag must look like `v0.2.0` and be on a commit in `main`. The tag decides the version of the setup file.
+GitHub then builds the setup file and publishes the release. Its notes are the text under that version in `CHANGELOG.md`. Without that text, nothing is published. The tag must look like `v0.2.0` and be on a commit in `main`. The tag decides the version of the setup file.
