@@ -5,6 +5,7 @@ obj/
 /publish/
 /publish-host/
 /installer/out/
+/release-notes.md
 out/
 
 # The full Moza SDK. The files WheelPad needs are in lib/MozaSDK

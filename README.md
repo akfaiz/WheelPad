@@ -24,9 +24,7 @@ WheelPad makes a Moza steering wheel look like an Xbox 360 controller, so you ca
 
 ## Install
 
-**There is no public setup file yet.** [Build it yourself](CONTRIBUTING.md#build), then:
-
-1. Run `WheelPad-Setup-0.1.0.msi`.
+1. Download the newest `WheelPad-Setup` file from [Releases](../../releases/latest) and run it. Or [build it yourself](CONTRIBUTING.md#build).
 2. Read the notice, tick the box, and click **Install**.
 3. Choose **Yes** on the admin prompt.
 4. Open **WheelPad** from the Start menu.

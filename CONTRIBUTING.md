@@ -35,3 +35,21 @@ Start each message with its type, like `fix: keep the profile after a rename`.
 | `test:` | Automatic tests |
 | `build:` | Building, the setup file and included libraries |
 | `chore:` | Anything else |
+
+Add `!` for a change that breaks something for users, like `feat!: use a new profile format`.
+
+## Checks
+
+GitHub runs the tests and builds the setup file for every pull request and every push to `main`.
+
+## Make a release
+
+1. Change the version in `Directory.Build.props` and commit it to `main`.
+2. Create a tag with the same version and push it:
+
+```powershell
+git tag v0.2.0
+git push origin v0.2.0
+```
+
+GitHub then builds the setup file and publishes the release. Its notes list the `feat:`, `fix:` and `perf:` commits since the last one. The tag must look like `v0.2.0` and be on a commit in `main`. The tag decides the version of the setup file.
