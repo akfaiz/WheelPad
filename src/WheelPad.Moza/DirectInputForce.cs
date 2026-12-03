@@ -1,5 +1,6 @@
 using SharpGen.Runtime;
 using Vortice.DirectInput;
+using static WheelPad.Lang;
 
 namespace WheelPad;
 
@@ -46,7 +47,7 @@ public sealed class DirectInputForce(nint window) : IWheelForce
         _di ??= DInput.DirectInput8Create();
         var found = _di.GetDevices(DeviceClass.GameControl, DeviceEnumerationFlags.AttachedOnly | DeviceEnumerationFlags.ForceFeedback)
             .FirstOrDefault(d => (BitConverter.ToUInt32(d.ProductGuid.ToByteArray(), 0) & 0xFFFF) == 0x346E);
-        if (found is null) throw new InvalidOperationException("no Moza wheel with a motor was found");
+        if (found is null) throw new InvalidOperationException(T($"no Moza wheel with a motor was found"));
         _step = "open wheel";
         var dev = _di.CreateDevice(found.InstanceGuid);
         try

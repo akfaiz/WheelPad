@@ -1,6 +1,7 @@
 using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
+using static WheelPad.Lang;
 
 namespace WheelPad;
 
@@ -16,7 +17,7 @@ public partial class App : Application
             bool sim = args.Contains("--sim");
             IWheelInput wheel;
             try { wheel = sim ? new SimWheel() : new MozaWheelInput(); }
-            catch (Exception x) { wheel = new BrokenWheel("not working. Install Microsoft Visual C++ 2015-2022 (x64), or reinstall WheelPad. Then open it again. Details: " + x.Message); }
+            catch (Exception x) { wheel = new BrokenWheel(() => T($"not working. Install Microsoft Visual C++ 2015-2022 (x64), or reinstall WheelPad. Then open it again. Details: {x.Message}")); }
             int i = Array.IndexOf(args, "--shot");
             desktop.MainWindow = new MainWindow(wheel, sim, i >= 0 && i + 1 < args.Length ? args[i + 1] : null, args.Contains("--start"));
         }
@@ -31,7 +32,7 @@ sealed class SimWheel : IWheelInput
     public WheelState Read()
     {
         double t = _t.Elapsed.TotalSeconds;
-        var w = new WheelState { Connected = true, Status = "Simulated wheel", Angle = 120 * Math.Sin(t), Gas = (Math.Sin(t * .7) + 1) / 2, Brake = Math.Max(0, -Math.Sin(t * .7)) };
+        var w = new WheelState { Connected = true, Status = T($"Simulated wheel"), Angle = 120 * Math.Sin(t), Gas = (Math.Sin(t * .7) + 1) / 2, Brake = Math.Max(0, -Math.Sin(t * .7)) };
         if ((int)t % 2 == 1) w.Pressed.Add(Inputs.Handbrake);
         return w;
     }
@@ -48,8 +49,8 @@ sealed class SimLimit : IWheelLimit
     public bool Set(int limit, int game) { _v = (limit, game); return true; }
 }
 
-sealed class BrokenWheel(string why) : IWheelInput
+sealed class BrokenWheel(Func<string> why) : IWheelInput
 {
-    public WheelState Read() => new() { Status = why };
+    public WheelState Read() => new() { Status = why() };
     public void Dispose() { }
 }

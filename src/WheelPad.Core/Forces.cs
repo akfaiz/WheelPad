@@ -1,3 +1,5 @@
+using static WheelPad.Lang;
+
 namespace WheelPad;
 
 /// <summary>What the motor should do. Values are 0..10000. ShakeLow is the game's left motor, ShakeHigh the right.</summary>
@@ -42,7 +44,7 @@ public sealed class ForceController(IWheelForce device)
     public void Tick(bool wheelConnected, Profile p, byte vibLeft, byte vibRight, double nowMs)
     {
         if (!Enabled) return;
-        if (!wheelConnected) { Disable(); Error = "The wheel disconnected, so forces were turned off."; return; }
+        if (!wheelConnected) { Disable(); Error = T($"The wheel disconnected, so forces were turned off."); return; }
         double dt = _lastTick < 0 ? 0 : nowMs - _lastTick;
         _lastTick = nowMs;
         _level = Math.Min(1, _level + dt / RampMs);
@@ -54,7 +56,7 @@ public sealed class ForceController(IWheelForce device)
         catch (Exception e) { Fail(e); }
     }
 
-    void Fail(Exception e) { Disable(); Error = "The motor did not respond, so forces were turned off: " + e.Message; }
+    void Fail(Exception e) { Disable(); Error = T($"The motor did not respond, so forces were turned off: {e.Message}"); }
 
     public static ForceSet Compute(Profile p, byte l, byte r, double level)
     {

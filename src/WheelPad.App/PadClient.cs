@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.IO;
 using System.IO.Pipes;
 using System.Security.Principal;
+using static WheelPad.Lang;
 
 namespace WheelPad;
 
@@ -26,13 +27,13 @@ sealed class PadClient : IPadLink
             // The installer puts both programs in one folder. A developer build uses a PadHost folder.
             string exe = Path.Combine(AppContext.BaseDirectory, "WheelPad.PadHost.exe");
             if (!File.Exists(exe)) exe = Path.Combine(AppContext.BaseDirectory, "PadHost", "WheelPad.PadHost.exe");
-            if (!File.Exists(exe)) throw new InvalidOperationException("WheelPad.PadHost.exe is missing. Reinstall WheelPad.");
+            if (!File.Exists(exe)) throw new InvalidOperationException(T($"WheelPad.PadHost.exe is missing. Reinstall WheelPad."));
             try
             {
                 Process.Start(new ProcessStartInfo(exe) { UseShellExecute = true, Verb = "runas", Arguments = $"guard {WindowsIdentity.GetCurrent().User!.Value} \"{LogDir}\"" });
             }
-            catch (System.ComponentModel.Win32Exception) { throw new InvalidOperationException("The admin prompt was not accepted, so the controller did not start."); }
-            if (!await TryPipe(30000)) throw new InvalidOperationException($"The controller did not start. See the logs in {LogDir}");
+            catch (System.ComponentModel.Win32Exception) { throw new InvalidOperationException(T($"The admin prompt was not accepted, so the controller did not start.")); }
+            if (!await TryPipe(30000)) throw new InvalidOperationException(T($"The controller did not start. See the logs in {LogDir}"));
         }
     }
 

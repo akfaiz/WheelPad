@@ -17,6 +17,7 @@ What changed in WheelPad, newest first. It follows [Keep a Changelog](https://ke
 - A picture of the controller that shows what the game gets. Click a part to set its button.
 - **Set all buttons**, which asks for every button one by one.
 - Colors: same as Windows, light or dark.
+- Language: same as Windows, English or Bahasa Indonesia.
 - A line that says what to do next, and a **Not saved** label.
 - Live graphs for steering and pedals.
 - Buttons that open the profiles and logs folders.

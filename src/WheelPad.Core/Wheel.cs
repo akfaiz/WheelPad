@@ -1,3 +1,5 @@
+using static WheelPad.Lang;
+
 namespace WheelPad;
 
 /// <summary>One reading of the wheel. Pedals are 0..1. Angle is degrees, positive = right.</summary>
@@ -19,8 +21,8 @@ public static class Inputs
 
     public static string Name(int i) => i switch
     {
-        DpadUp => "D-pad up", DpadRight => "D-pad right", DpadDown => "D-pad down", DpadLeft => "D-pad left",
-        Clutch => "Clutch", Handbrake => "Handbrake", _ => $"Button {i}",
+        DpadUp => T($"D-pad up"), DpadRight => T($"D-pad right"), DpadDown => T($"D-pad down"), DpadLeft => T($"D-pad left"),
+        Clutch => T($"Clutch"), Handbrake => T($"Handbrake"), _ => T($"Button {i}"),
     };
 }
 

@@ -1,9 +1,12 @@
+using static WheelPad.Lang;
+
 namespace WheelPad;
 
 /// <summary>The open profiles, and which ones have changes that are not saved yet. No window code.</summary>
 public sealed class ProfileList(ProfileStore store)
 {
-    public const string NoName = "Give the profile a name first.", NameUsed = "Another profile already uses that name. Choose a different one.";
+    public static string NoName => T($"Give the profile a name first.");
+    public static string NameUsed => T($"Another profile already uses that name. Choose a different one.");
 
     // Changed profiles, with the text typed for each one. Kept until saved, even after switching to another profile.
     readonly Dictionary<Profile, (string Name, string Game)> _unsaved = [];
@@ -51,7 +54,7 @@ public sealed class ProfileList(ProfileStore store)
             _unsaved.Remove(p);
             return null;
         }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { p.Name = oldName; p.Game = oldGame; return "Could not save: " + e.Message; }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { p.Name = oldName; p.Game = oldGame; return T($"Could not save: {e.Message}"); }
     }
 
     /// <summary>Stops at the first one that could not be saved and returns it. Null if all were saved.</summary>
@@ -64,7 +67,7 @@ public sealed class ProfileList(ProfileStore store)
     /// <summary>Saves a copy under a free name. The game is not copied.</summary>
     public Profile Copy(Profile p)
     {
-        string name = p.Name + " copy"; for (int i = 2; NameTaken(name, null); i++) name = $"{p.Name} copy {i}";
+        string name = T($"{p.Name} copy"); for (int i = 2; NameTaken(name, null); i++) name = T($"{p.Name} copy {i}");
         var c = new Profile
         {
             Name = name, SteeringRange = p.SteeringRange, DeadZone = p.DeadZone, SteeringCurve = p.SteeringCurve, InvertSteering = p.InvertSteering,

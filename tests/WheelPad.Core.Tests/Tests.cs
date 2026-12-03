@@ -65,6 +65,16 @@ public class FrameAndProfileTests
         Assert.Equal(want, AppSettings.Load(f).Theme);
     }
 
+    [Theory] [InlineData("Indonesian", "Indonesian")] [InlineData("English", "English")] [InlineData("Klingon", "System")]
+    public void LanguageSaveLoad(string language, string want)
+    {
+        var f = Path.Combine(Tmp(), "settings.json"); new AppSettings { Language = language, Theme = "Dark" }.Save(f);
+        Assert.Equal((want, "Dark"), (AppSettings.Load(f).Language, AppSettings.Load(f).Theme));
+    }
+
+    [Fact]
+    public void OldSettingsFollowTheLanguageOfWindows() { var f = Path.Combine(Tmp(), "settings.json"); File.WriteAllText(f, "{\"Theme\":\"Dark\"}"); Assert.Equal(("Dark", "System"), (AppSettings.Load(f).Theme, AppSettings.Load(f).Language)); }
+
     [Fact]
     public void BrokenSettingsAreNormalSettings()
     {

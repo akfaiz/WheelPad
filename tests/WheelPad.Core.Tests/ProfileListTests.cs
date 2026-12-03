@@ -49,7 +49,7 @@ public class ProfileListTests
         Assert.Equal("ABC", Assert.Single(new ProfileStore(_dir).Load()).Name);
     }
 
-    [Theory] [InlineData("", ProfileList.NoName)] [InlineData("   ", ProfileList.NoName)] [InlineData("b", ProfileList.NameUsed)]
+    [Theory] [InlineData("", "Give the profile a name first.")] [InlineData("   ", "Give the profile a name first.")] [InlineData("b", "Another profile already uses that name. Choose a different one.")]
     public void Bad_names_are_refused_and_stay_unsaved(string typed, string problem)
     {
         var l = Make("A", "B"); var a = Get(l, "A");

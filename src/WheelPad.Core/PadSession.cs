@@ -1,3 +1,5 @@
+using static WheelPad.Lang;
+
 namespace WheelPad;
 
 /// <summary>The program that has the fake controller.</summary>
@@ -47,14 +49,14 @@ public sealed class PadSession(IPadLink pad, Action<IVirtualPad?> use)
     {
         var cts = _reconnect = new CancellationTokenSource();
         State = PadState.Restarting; use(null); Gone?.Invoke();
-        Message?.Invoke("The controller stopped, and every input was released. Restarting it...");
+        Message?.Invoke(T($"The controller stopped, and every input was released. Restarting it..."));
         bool back = false;
         try { back = await pad.ReconnectAsync(ReconnectMs, cts.Token); }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
         if (cts.IsCancellationRequested) return; // the user stopped it, or the window closed
         _reconnect = null;
-        if (back) { use(pad); State = PadState.On; Message?.Invoke("The controller stopped once and was restarted."); }
-        else Stop("The controller did not come back. Every input was released. Click Start controller to try again.");
+        if (back) { use(pad); State = PadState.On; Message?.Invoke(T($"The controller stopped once and was restarted.")); }
+        else Stop(T($"The controller did not come back. Every input was released. Click Start controller to try again."));
     }
 
     public void Stop(string message) { Cancel(); _reconnect = null; use(null); pad.Stop(); State = PadState.Off; Gone?.Invoke(); Message?.Invoke(message); }

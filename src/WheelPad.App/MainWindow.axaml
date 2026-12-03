@@ -25,35 +25,35 @@
   <DockPanel Margin="20">
     <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto,Auto,Auto">
       <StackPanel Spacing="4" VerticalAlignment="Center">
-        <TextBlock x:Name="WheelText" FontSize="15" TextWrapping="Wrap" Margin="0,0,16,0" Text="Wheel: starting"/>
-        <TextBlock x:Name="PadText" FontSize="15" TextWrapping="Wrap" Margin="0,0,16,0" Text="Controller: off"/>
-        <TextBlock x:Name="ForceText" FontSize="15" Text="Forces: off"/>
+        <TextBlock x:Name="WheelText" FontSize="15" TextWrapping="Wrap" Margin="0,0,16,0"/>
+        <TextBlock x:Name="PadText" FontSize="15" TextWrapping="Wrap" Margin="0,0,16,0"/>
+        <TextBlock x:Name="ForceText" FontSize="15"/>
       </StackPanel>
-      <Button x:Name="PauseButton" Grid.Column="1" Content="Pause (Ctrl+Alt+P)" Margin="0,0,10,0" Padding="22,10" FontSize="15" VerticalAlignment="Center" Click="Pause_Click"/>
-      <Button x:Name="StopForceButton" Grid.Column="2" Content="Stop forces (Esc)" Margin="0,0,10,0" Padding="22,10" FontSize="15" VerticalAlignment="Center" IsEnabled="False" IsCancel="True" Click="StopForce_Click" ToolTip.Tip="Esc works only while WheelPad is in front. In a game, use Pause."/>
-      <Button x:Name="StartButton" Grid.Column="3" Classes="primary" Content="Start controller" Padding="22,10" FontSize="15" VerticalAlignment="Center" Click="StartStop_Click"/>
+      <Button x:Name="PauseButton" Grid.Column="1" Margin="0,0,10,0" Padding="22,10" FontSize="15" VerticalAlignment="Center" Click="Pause_Click"/>
+      <Button x:Name="StopForceButton" Grid.Column="2" Content="{w:Tr 'Stop forces (Esc)'}" Margin="0,0,10,0" Padding="22,10" FontSize="15" VerticalAlignment="Center" IsEnabled="False" IsCancel="True" Click="StopForce_Click" ToolTip.Tip="{w:Tr 'Esc works only while WheelPad is in front. In a game, use Pause.'}"/>
+      <Button x:Name="StartButton" Grid.Column="3" Classes="primary" Padding="22,10" FontSize="15" VerticalAlignment="Center" Click="StartStop_Click"/>
     </Grid>
     <TextBlock x:Name="WarnText" DockPanel.Dock="Top" TextWrapping="Wrap" Margin="0,8,0,0" IsVisible="False"/>
     <TextBlock x:Name="NextText" DockPanel.Dock="Top" FontSize="15" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,12,0,14"/>
     <TextBlock x:Name="Message" DockPanel.Dock="Bottom" TextWrapping="Wrap" Margin="0,12,0,0" AutomationProperties.LiveSetting="Polite"/>
     <Grid DockPanel.Dock="Top" ColumnDefinitions="Auto,2*,64,28,Auto,*,48,28,Auto,*,48" Margin="0,0,0,16">
-      <TextBlock Text="Steering" Classes="l"/><w:LiveBar x:Name="SteerBar" Grid.Column="1" Height="14" FromMiddle="True"/><TextBlock x:Name="SteerText" Grid.Column="2" TextAlignment="Right"/>
-      <TextBlock Text="Gas" Classes="l" Grid.Column="4"/><w:LiveBar x:Name="GasBar" Grid.Column="5" Height="14"/><TextBlock x:Name="GasText" Grid.Column="6" TextAlignment="Right"/>
-      <TextBlock Text="Brake" Classes="l" Grid.Column="8"/><w:LiveBar x:Name="BrakeBar" Grid.Column="9" Height="14"/><TextBlock x:Name="BrakeText" Grid.Column="10" TextAlignment="Right"/>
+      <TextBlock Text="{w:Tr 'Steering'}" Classes="l"/><w:LiveBar x:Name="SteerBar" Grid.Column="1" Height="14" FromMiddle="True"/><TextBlock x:Name="SteerText" Grid.Column="2" TextAlignment="Right"/>
+      <TextBlock Text="{w:Tr 'Gas'}" Classes="l" Grid.Column="4"/><w:LiveBar x:Name="GasBar" Grid.Column="5" Height="14"/><TextBlock x:Name="GasText" Grid.Column="6" TextAlignment="Right"/>
+      <TextBlock Text="{w:Tr 'Brake'}" Classes="l" Grid.Column="8"/><w:LiveBar x:Name="BrakeBar" Grid.Column="9" Height="14"/><TextBlock x:Name="BrakeText" Grid.Column="10" TextAlignment="Right"/>
     </Grid>
     <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,8" Spacing="10">
-      <TextBlock Text="Profile" VerticalAlignment="Center"/>
-      <ComboBox x:Name="ProfileBox" AutomationProperties.Name="Profile" Width="220" SelectionChanged="Profile_Changed"/>
-      <Button x:Name="SaveButton" Content="Save" Click="Save_Click"/>
-      <TextBlock x:Name="UnsavedText" Text="Not saved" FontWeight="SemiBold" VerticalAlignment="Center" IsVisible="False"/>
+      <TextBlock Text="{w:Tr 'Profile'}" VerticalAlignment="Center"/>
+      <ComboBox x:Name="ProfileBox" AutomationProperties.Name="{w:Tr 'Profile'}" Width="220" SelectionChanged="Profile_Changed"/>
+      <Button x:Name="SaveButton" Content="{w:Tr 'Save'}" Click="Save_Click"/>
+      <TextBlock x:Name="UnsavedText" Text="{w:Tr 'Not saved'}" FontWeight="SemiBold" VerticalAlignment="Center" IsVisible="False"/>
     </StackPanel>
     <TabControl x:Name="Tabs" SelectionChanged="Tab_Changed">
-      <TabItem Header="Buttons"><ScrollViewer Classes="page">
+      <TabItem Header="{w:Tr 'Buttons'}"><ScrollViewer Classes="page">
         <StackPanel Spacing="10">
           <WrapPanel ItemSpacing="10" LineSpacing="8">
-            <Button x:Name="MapAllButton" Content="Set all buttons" Click="MapAll_Click"/>
-            <Button x:Name="SkipButton" Content="Skip" IsVisible="False" Click="Skip_Click"/>
-            <Button x:Name="CancelMapButton" Content="Cancel" IsVisible="False" Click="CancelMap_Click"/>
+            <Button x:Name="MapAllButton" Content="{w:Tr 'Set all buttons'}" Click="MapAll_Click"/>
+            <Button x:Name="SkipButton" Content="{w:Tr 'Skip'}" IsVisible="False" Click="Skip_Click"/>
+            <Button x:Name="CancelMapButton" Content="{w:Tr 'Cancel'}" IsVisible="False" Click="CancelMap_Click"/>
             <TextBlock x:Name="MapHint" VerticalAlignment="Center" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/>
           </WrapPanel>
           <Grid ColumnDefinitions="230,*,230">
@@ -62,67 +62,71 @@
             <StackPanel x:Name="RightRows" Grid.Column="2"/>
           </Grid>
           <Grid ColumnDefinitions="150,*" RowDefinitions="Auto,Auto" Margin="0,4,0,0">
-            <TextBlock Text="Held on the wheel" Classes="quiet"/><TextBlock x:Name="PressedText" Grid.Column="1" TextWrapping="Wrap"/>
-            <TextBlock Text="Sent to the game" Classes="quiet" Grid.Row="1"/><TextBlock x:Name="OutText" Grid.Row="1" Grid.Column="1" TextWrapping="Wrap"/>
+            <TextBlock Text="{w:Tr 'Held on the wheel'}" Classes="quiet"/><TextBlock x:Name="PressedText" Grid.Column="1" TextWrapping="Wrap"/>
+            <TextBlock Text="{w:Tr 'Sent to the game'}" Classes="quiet" Grid.Row="1"/><TextBlock x:Name="OutText" Grid.Row="1" Grid.Column="1" TextWrapping="Wrap"/>
           </Grid>
         </StackPanel>
       </ScrollViewer></TabItem>
-      <TabItem Header="Steering"><ScrollViewer Classes="page">
+      <TabItem Header="{w:Tr 'Steering'}"><ScrollViewer Classes="page">
         <Grid ColumnDefinitions="*,28,220">
           <StackPanel>
             <StackPanel x:Name="SteerPanel"/>
-            <CheckBox x:Name="InvertBox" Content="Reverse left and right" Margin="0,6,0,0" IsCheckedChanged="Invert_Changed"/>
-            <CheckBox x:Name="LimitBox" Content="Stop the wheel at this range (always off when WheelPad starts)" Margin="0,6,0,0" IsCheckedChanged="Limit_Changed"/>
-            <TextBlock Classes="quiet" Margin="28,0,0,0" Text="Changes the wheel's own turning limit. WheelPad puts the old one back when you turn this off or close it."/>
+            <CheckBox x:Name="InvertBox" Content="{w:Tr 'Reverse left and right'}" Margin="0,6,0,0" IsCheckedChanged="Invert_Changed"/>
+            <CheckBox x:Name="LimitBox" Content="{w:Tr 'Stop the wheel at this range (always off when WheelPad starts)'}" Margin="0,6,0,0" IsCheckedChanged="Limit_Changed"/>
+            <TextBlock Classes="quiet" Margin="28,0,0,0" Text="{w:Tr 'Changes the wheel\'s own turning limit. WheelPad puts the old one back when you turn this off or close it.'}"/>
             <TextBlock x:Name="LimitText" TextWrapping="Wrap" Margin="28,4,0,0" IsVisible="False"/>
           </StackPanel>
-          <StackPanel Grid.Column="2" Spacing="4"><w:CurveView x:Name="SteerCurve" Width="220" Height="220"/><TextBlock Classes="quiet" Text="Across: your wheel. Up: what the game gets. The dot is where the wheel is now."/></StackPanel>
+          <StackPanel Grid.Column="2" Spacing="4"><w:CurveView x:Name="SteerCurve" Width="220" Height="220"/><TextBlock Classes="quiet" Text="{w:Tr 'Across: your wheel. Up: what the game gets. The dot is where the wheel is now.'}"/></StackPanel>
         </Grid>
       </ScrollViewer></TabItem>
-      <TabItem Header="Pedals"><ScrollViewer Classes="page">
+      <TabItem Header="{w:Tr 'Pedals'}"><ScrollViewer Classes="page">
         <StackPanel Spacing="22">
-          <Grid ColumnDefinitions="*,28,150"><StackPanel><TextBlock Text="Gas" Classes="h"/><StackPanel x:Name="GasPanel"/></StackPanel><w:CurveView x:Name="GasCurve" Grid.Column="2" Width="150" Height="150" VerticalAlignment="Top"/></Grid>
-          <Grid ColumnDefinitions="*,28,150"><StackPanel><TextBlock Text="Brake" Classes="h"/><StackPanel x:Name="BrakePanel"/></StackPanel><w:CurveView x:Name="BrakeCurve" Grid.Column="2" Width="150" Height="150" VerticalAlignment="Top"/></Grid>
-          <TextBlock Classes="quiet" Text="Across: your pedal. Up: what the game gets. The dot is where the pedal is now."/>
+          <Grid ColumnDefinitions="*,28,150"><StackPanel><TextBlock Text="{w:Tr 'Gas'}" Classes="h"/><StackPanel x:Name="GasPanel"/></StackPanel><w:CurveView x:Name="GasCurve" Grid.Column="2" Width="150" Height="150" VerticalAlignment="Top"/></Grid>
+          <Grid ColumnDefinitions="*,28,150"><StackPanel><TextBlock Text="{w:Tr 'Brake'}" Classes="h"/><StackPanel x:Name="BrakePanel"/></StackPanel><w:CurveView x:Name="BrakeCurve" Grid.Column="2" Width="150" Height="150" VerticalAlignment="Top"/></Grid>
+          <TextBlock Classes="quiet" Text="{w:Tr 'Across: your pedal. Up: what the game gets. The dot is where the pedal is now.'}"/>
         </StackPanel>
       </ScrollViewer></TabItem>
-      <TabItem Header="Forces"><ScrollViewer Classes="page">
+      <TabItem Header="{w:Tr 'Forces'}"><ScrollViewer Classes="page">
         <StackPanel MaxWidth="720" HorizontalAlignment="Left">
-          <TextBlock TextWrapping="Wrap" Text="The wheel can move by itself. Keep your fingers out of the spokes and stay close to its power switch."/>
-          <CheckBox x:Name="ForceBox" Margin="0,8,0,0" Content="Turn on wheel forces (always off when WheelPad starts)" IsCheckedChanged="Force_Changed"/>
-          <TextBlock x:Name="HandsText" TextWrapping="Wrap" Margin="0,6,0,10" Text="Hands-off protection: unknown" ToolTip.Tip="A Moza safety setting. Change it in Pit House."/>
+          <TextBlock TextWrapping="Wrap" Text="{w:Tr 'The wheel can move by itself. Keep your fingers out of the spokes and stay close to its power switch.'}"/>
+          <CheckBox x:Name="ForceBox" Margin="0,8,0,0" Content="{w:Tr 'Turn on wheel forces (always off when WheelPad starts)'}" IsCheckedChanged="Force_Changed"/>
+          <TextBlock x:Name="HandsText" TextWrapping="Wrap" Margin="0,6,0,10" ToolTip.Tip="{w:Tr 'A Moza safety setting. Change it in Pit House.'}"/>
           <StackPanel x:Name="ForcePanel"/>
           <TextBlock x:Name="VibText" Margin="0,8,0,0"/>
         </StackPanel>
       </ScrollViewer></TabItem>
-      <TabItem x:Name="ProfileTab" Header="Profile"><ScrollViewer Classes="page">
+      <TabItem x:Name="ProfileTab" Header="{w:Tr 'Profile'}"><ScrollViewer Classes="page">
         <StackPanel Spacing="8" MaxWidth="560" HorizontalAlignment="Left">
-          <TextBlock Text="Name"/>
-          <TextBox x:Name="NameBox" AutomationProperties.Name="Profile name"/>
-          <TextBlock Text="Game (optional)" Margin="0,8,0,0"/>
+          <TextBlock Text="{w:Tr 'Name'}"/>
+          <TextBox x:Name="NameBox" AutomationProperties.Name="{w:Tr 'Profile name'}"/>
+          <TextBlock Text="{w:Tr 'Game (optional)'}" Margin="0,8,0,0"/>
           <DockPanel>
-            <Button x:Name="BrowseButton" DockPanel.Dock="Right" Content="Browse..." Margin="8,0,0,0" Click="Browse_Click"/>
-            <TextBox x:Name="GameBox" AutomationProperties.Name="Game (optional)"/>
+            <Button x:Name="BrowseButton" DockPanel.Dock="Right" Content="{w:Tr 'Browse...'}" Margin="8,0,0,0" Click="Browse_Click"/>
+            <TextBox x:Name="GameBox" AutomationProperties.Name="{w:Tr 'Game (optional)'}"/>
           </DockPanel>
-          <TextBlock Classes="quiet" Text="WheelPad switches to this profile when this game is in front. Pick the game itself, not its launcher."/>
+          <TextBlock Classes="quiet" Text="{w:Tr 'WheelPad switches to this profile when this game is in front. Pick the game itself, not its launcher.'}"/>
           <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,14,0,0">
-            <Button Content="Copy this profile" Click="Copy_Click"/>
-            <Button x:Name="DeleteButton" Content="Delete this profile" Click="Delete_Click"/>
+            <Button Content="{w:Tr 'Copy this profile'}" Click="Copy_Click"/>
+            <Button x:Name="DeleteButton" Content="{w:Tr 'Delete this profile'}" Click="Delete_Click"/>
           </StackPanel>
         </StackPanel>
       </ScrollViewer></TabItem>
-      <TabItem Header="Settings"><ScrollViewer Classes="page">
+      <TabItem Header="{w:Tr 'Settings'}"><ScrollViewer Classes="page">
         <StackPanel Spacing="4" MaxWidth="560" HorizontalAlignment="Left">
-          <TextBlock Text="Colors" Classes="h"/>
-          <RadioButton x:Name="ThemeSystem" GroupName="theme" Content="Same as Windows" IsCheckedChanged="Theme_Changed"/>
-          <RadioButton x:Name="ThemeLight" GroupName="theme" Content="Light" IsCheckedChanged="Theme_Changed"/>
-          <RadioButton x:Name="ThemeDark" GroupName="theme" Content="Dark" IsCheckedChanged="Theme_Changed"/>
-          <TextBlock Text="Pause keys" Classes="h" Margin="0,18,0,8"/>
+          <TextBlock Text="{w:Tr 'Colors'}" Classes="h"/>
+          <RadioButton x:Name="ThemeSystem" GroupName="theme" Content="{w:Tr 'Same as Windows'}" IsCheckedChanged="Theme_Changed"/>
+          <RadioButton x:Name="ThemeLight" GroupName="theme" Content="{w:Tr 'Light'}" IsCheckedChanged="Theme_Changed"/>
+          <RadioButton x:Name="ThemeDark" GroupName="theme" Content="{w:Tr 'Dark'}" IsCheckedChanged="Theme_Changed"/>
+          <TextBlock Text="{w:Tr 'Language'}" Classes="h" Margin="0,18,0,8"/>
+          <RadioButton x:Name="LanguageSystem" GroupName="language" Content="{w:Tr 'Same as Windows'}" IsCheckedChanged="Language_Changed"/>
+          <RadioButton x:Name="LanguageEnglish" GroupName="language" Content="English" IsCheckedChanged="Language_Changed"/>
+          <RadioButton x:Name="LanguageIndonesian" GroupName="language" Content="Bahasa Indonesia" IsCheckedChanged="Language_Changed"/>
+          <TextBlock Text="{w:Tr 'Pause keys'}" Classes="h" Margin="0,18,0,8"/>
           <TextBlock x:Name="PauseKeyText" TextWrapping="Wrap"/>
-          <TextBlock Text="Files" Classes="h" Margin="0,18,0,8"/>
+          <TextBlock Text="{w:Tr 'Files'}" Classes="h" Margin="0,18,0,8"/>
           <StackPanel Orientation="Horizontal" Spacing="8">
-            <Button Content="Open profiles folder" Click="OpenProfiles_Click"/>
-            <Button Content="Open logs folder" Click="OpenLogs_Click"/>
+            <Button Content="{w:Tr 'Open profiles folder'}" Click="OpenProfiles_Click"/>
+            <Button Content="{w:Tr 'Open logs folder'}" Click="OpenLogs_Click"/>
           </StackPanel>
           <TextBlock x:Name="VersionText" Classes="quiet" Margin="0,18,0,0"/>
         </StackPanel>

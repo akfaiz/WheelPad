@@ -1,5 +1,6 @@
 using mozaAPI;
 using static mozaAPI.mozaAPI;
+using static WheelPad.Lang;
 
 namespace WheelPad;
 
@@ -18,14 +19,14 @@ public sealed class MozaWheelInput : IWheelInput
         var d = getHIDData(ref err);
         if (err == ERRORCODE.COLLECTIONCYCLEDATALOSS) LostReports++;
         else if (err != ERRORCODE.NORMAL)
-            return new WheelState { Status = err == ERRORCODE.NODEVICES ? "Wheel not connected" : $"Wheel not ready ({err})" };
+            return new WheelState { Status = err == ERRORCODE.NODEVICES ? T($"Wheel not connected") : T($"Wheel not ready ({err})") };
 
         // No angle yet means no wheel data yet.
-        if (float.IsNaN(d.fSteeringWheelAngle)) return new WheelState { Status = "Waiting for wheel data" };
+        if (float.IsNaN(d.fSteeringWheelAngle)) return new WheelState { Status = T($"Waiting for wheel data") };
 
         var w = new WheelState
         {
-            Connected = true, Status = "Connected", Angle = d.fSteeringWheelAngle,
+            Connected = true, Status = T($"Connected"), Angle = d.fSteeringWheelAngle,
             Gas = Axis(d.throttle), Brake = Axis(d.brake), Clutch = Axis(d.clutch), Handbrake = Axis(d.handbrake),
         };
         // LastPressState is the state now. IsPressed can stay true after release.

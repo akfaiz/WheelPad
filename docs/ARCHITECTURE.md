@@ -56,6 +56,7 @@ The window uses code-behind. There are no view models. Rules that don't need the
 | `ProfileList` | Saves, copies and deletes profiles, and knows which are not saved |
 | `ButtonSetup` | The steps for setting buttons |
 | `PadSession` | Starts, stops and reconnects the controller |
+| `Lang` | Finds each text in the chosen language. `IndonesianTexts` has the Indonesian ones |
 
 ## From the wheel to the game
 
@@ -144,7 +145,7 @@ The host sends back 2 bytes: left motor, right motor.
 | Where | What |
 |---|---|
 | `%APPDATA%\WheelPad\profiles` | One JSON file per profile |
-| `%APPDATA%\WheelPad\settings.json` | App settings, such as colors |
+| `%APPDATA%\WheelPad\settings.json` | App settings: colors and language |
 | `%LOCALAPPDATA%\WheelPad\wheel-limit.json` | The wheel's old turning limit. Only there while a limit needs to be put back |
 | `%LOCALAPPDATA%\WheelPad\logs` | `guard.log` and `host.log` |
 

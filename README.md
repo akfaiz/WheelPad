@@ -59,6 +59,7 @@ The first time you start the controller, WheelPad installs the HIDMaestro driver
 | Game shaking | Shakes the wheel when the game vibrates the controller. The game's left motor gives a heavy shake and the right one a light shake. Begin at 5%. |
 | Hands-off protection | Shows a Moza safety setting. Change it in Pit House. |
 | Colors | Same as Windows, light, or dark. On the **Settings** page. |
+| Language | Same as Windows, English, or Bahasa Indonesia. On the **Settings** page. |
 | Game (optional) | WheelPad switches to this profile when the game is in front. Click **Browse** to pick the game, not its launcher. |
 
 Gas is the right trigger and brake is the left trigger.
