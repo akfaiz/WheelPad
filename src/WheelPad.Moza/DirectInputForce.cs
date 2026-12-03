@@ -45,8 +45,7 @@ public sealed class DirectInputForce(nint window) : IWheelForce
         if (_dev is not null) return;
         _step = "find wheel";
         _di ??= DInput.DirectInput8Create();
-        var found = _di.GetDevices(DeviceClass.GameControl, DeviceEnumerationFlags.AttachedOnly | DeviceEnumerationFlags.ForceFeedback)
-            .FirstOrDefault(d => (BitConverter.ToUInt32(d.ProductGuid.ToByteArray(), 0) & 0xFFFF) == 0x346E);
+        var found = MozaModel.Find(_di);
         if (found is null) throw new InvalidOperationException(T($"no Moza wheel with a motor was found"));
         _step = "open wheel";
         var dev = _di.CreateDevice(found.InstanceGuid);

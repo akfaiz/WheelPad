@@ -78,7 +78,7 @@ public partial class MainWindow : Window
         _engine.Start();
         _ui.Tick += (_, _) => UpdateLive(); _ui.Start();
         _autoTimer.Tick += (_, _) => AutoSwitch(); _autoTimer.Start();
-        _limitTimer.Tick += (_, _) => LimitTick(); if (shot is null) _limitTimer.Start();
+        _limitTimer.Tick += (_, _) => { LimitTick(); ModelTick(); }; if (shot is null) _limitTimer.Start();
         Win32Properties.AddWndProcHookCallback(this, (nint h, uint msg, nint w, nint l, ref bool handled) => { if (msg == 0x0312 && w == PauseKeyId) { handled = true; TogglePause(); } return 0; });
         _pauseKeys = RegisterHotKey(_hwnd, PauseKeyId, 0x4000 | 0x0002 | 0x0001, 'P'); // false if another program uses the keys
         Text(ShowPauseKeys); Text(ShowHands);
@@ -477,6 +477,24 @@ public partial class MainWindow : Window
         Task.Run(() => _limit.Step(w.Connected, w.Angle, null)).Wait(3000);
     }
 
+    // ---- wheel model ----
+    const int ModelTries = 3; // for each time the wheel connects, so it does not go on during a game
+    string? _model;
+    bool _modelBusy;
+    int _modelTries;
+    double _modelNext;
+
+    async void ModelTick()
+    {
+        if (!_realWheel || _modelBusy) return;
+        if (!_engine.Snapshot().Wheel.Connected) { _model = null; _modelTries = 0; _modelNext = 0; return; }
+        double now = _clock.Elapsed.TotalMilliseconds;
+        if (_model is not null || _modelTries >= ModelTries || now < _modelNext) return;
+        _modelBusy = true; _modelTries++; _modelNext = now + 3000;
+        try { _model = await Task.Run(MozaModel.Name); }
+        finally { _modelBusy = false; }
+    }
+
     // ---- controller ----
     async void StartStop_Click(object s, RoutedEventArgs e) { if (_session.Running) _session.Stop(T($"Controller stopped.")); else await StartAsync(); }
 
@@ -496,7 +514,7 @@ public partial class MainWindow : Window
         if (!_force.Enabled && !_asking && ForceBox.IsChecked == true) StopForces(_force.Error ?? T($"Forces are off."));
         StopForceButton.IsEnabled = _force.Enabled;
 
-        WheelText.Text = T($"Wheel: {w.Status}");
+        WheelText.Text = w.Connected && _model is not null ? T($"Wheel: {w.Status} ({_model})") : T($"Wheel: {w.Status}");
         PadText.Text = _session.State switch { PadState.Starting => T($"Controller: starting"), PadState.Restarting => T($"Controller: restarting"), PadState.On => T($"Controller: on, {_engine.Rate:0} updates per second"), _ => T($"Controller: off") } + (_engine.Paused ? T($" (paused)") : "");
         ForceText.Text = _force.Enabled ? T($"Forces: on") : T($"Forces: off"); ForceText.Classes.Set("on", _force.Enabled);
         NextText.Text = Next(w); NextText.Classes.Set("on", _engine.Paused);

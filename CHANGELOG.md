@@ -14,6 +14,7 @@ What changed in WheelPad, newest first. It follows [Keep a Changelog](https://ke
 - Stop the wheel at the chosen range.
 - Restart the controller if it stops.
 - A setup file.
+- The wheel model, with the name Windows gives it.
 - A picture of the controller that shows what the game gets. Click a part to set its button.
 - **Set all buttons**, which asks for every button one by one.
 - Colors: same as Windows, light or dark.

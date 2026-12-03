@@ -12,6 +12,7 @@ static class IndonesianTexts
         ["WheelPad (simulated wheel)"] = "WheelPad (setir simulasi)",
         ["WheelPad is already open."] = "WheelPad sudah terbuka.",
         ["Wheel: {0}"] = "Setir: {0}",
+        ["Wheel: {0} ({1})"] = "Setir: {0} ({1})",
         ["Controller: off"] = "Kontroler: mati",
         ["Controller: starting"] = "Kontroler: sedang dinyalakan",
         ["Controller: restarting"] = "Kontroler: dinyalakan ulang",

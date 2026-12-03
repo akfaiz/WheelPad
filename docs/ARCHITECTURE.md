@@ -134,7 +134,7 @@ The host sends back 2 bytes: left motor, right motor.
 |---|---|
 | Engine | Wheel reading, mapping and sending |
 | Window | The window, vibration from the pipe, forces (every 50 ms), and switching profiles for games (every 2 seconds) |
-| Background | The turning limit and hands-off protection, because the wheel can be slow to answer |
+| Background | The turning limit, hands-off protection and the wheel model, because the wheel can be slow to answer |
 
 - The engine reads the current profile at any time. Replace `Profile.Buttons` with a new dictionary, never change it in place.
 - Call `DirectInputForce` and `PadSession` from the window's thread only.
