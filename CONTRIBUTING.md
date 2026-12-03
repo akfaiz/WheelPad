@@ -8,7 +8,6 @@ You need the .NET 10 SDK and PowerShell 7. The Moza files are in `lib/MozaSDK`.
 pwsh build.ps1                      # tests and builds into dist
 pwsh installer\build-installer.ps1  # builds the setup file into installer\out
 dist\WheelPad.exe --sim             # runs with a pretend wheel
-dotnet run --project tools\IconMaker -- assets   # draws the icon again
 ```
 
 ## Folders

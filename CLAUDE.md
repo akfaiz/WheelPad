@@ -53,6 +53,5 @@ Ask the user before each run of PadHost, `--start`, the app without `--sim`, or 
 
 ## Do not hand-edit
 
-- `assets/wheelpad.ico` and `assets/wheelpad.png`: run IconMaker instead.
 - `lib/`: third-party files.
 - Keep the `ExcludeAssets` line for `Avalonia.BuildServices`. It blocks usage tracking on purpose.
