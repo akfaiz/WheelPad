@@ -68,7 +68,7 @@ public sealed class LimitKeeper
         int before;
         if (_saved is null)
         {
-            if (_wheel.Get() is not { } now) { Fail(() => T($"The wheel did not tell its limit, so nothing was changed.")); return; }
+            if (_wheel.Get() is not { } now) { Fail(() => T($"The wheel did not tell its limit, so nothing was changed. Check that Pit House is open.")); return; }
             // It could not be put back, so do not touch it.
             if (!Ok(now.Limit) || !Ok(now.Game)) { Fail(() => T($"The wheel's limit ({now.Limit}°) could not be put back later, so nothing was changed.")); return; }
             _saved = new(now.Limit, now.Game, r, now.Limit); before = now.Limit;
@@ -81,7 +81,7 @@ public sealed class LimitKeeper
             if (!Write()) { _saved = old; Fail(() => T($"The old limit could not be saved, so nothing was changed.")); return; }
         }
         _done = false;
-        if (!_wheel.Set(r, r) || !Becomes(r)) { Fail(() => T($"The wheel did not accept the limit.")); return; }
+        if (!_wheel.Set(r, r) || !Becomes(r)) { Fail(() => T($"The wheel did not accept the limit. Check that Pit House is open.")); return; }
         _done = true;
         _status = () => T($"The wheel stops at {r / 2}° on each side.");
     }

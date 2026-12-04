@@ -19,7 +19,8 @@ What changed in WheelPad, newest first. It follows [Keep a Changelog](https://ke
 - **Set all buttons**, which asks for every button one by one.
 - Colors: same as Windows, light or dark.
 - Camera look: wheel buttons can push the right stick up, down, left and right.
-- Warnings about the wheel's own force settings: reversed force and 0% strength.
+- Warnings about the wheel's own force settings: reversed force, 0% strength, and hands-off protection that could not be read.
+- Wheel and limit errors suggest checking that Pit House is open.
 - The Guide button (the Xbox logo).
 - The clutch pedal can push a stick gradually.
 - A shaded controller picture, with a view of the top edge for the bumpers and triggers.

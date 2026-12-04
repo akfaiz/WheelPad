@@ -15,6 +15,7 @@ public sealed record MotorCheck(bool? HandsOff, bool? Reversed, int? Strength)
     {
         var list = new List<string>();
         if (HandsOff == false) list.Add(T($"Hands-off protection is OFF in Pit House."));
+        if (HandsOff is null) list.Add(T($"Hands-off protection could not be read. Open Pit House and check that it is on."));
         if (Reversed == true) list.Add(T($"Force feedback is reversed in Pit House. Center pull may push the wheel away from the middle."));
         if (Strength == 0) list.Add(T($"Force feedback strength is 0% in Pit House, so you may feel nothing."));
         return list;

@@ -10,7 +10,8 @@ public class MotorCheckTests
     [Theory] [InlineData(0, 0)] [InlineData(60, 60)] [InlineData(100, 100)] [InlineData(101, null)] [InlineData(-1, null)]
     public void Percent(int v, int? want) => Assert.Equal(want, MotorCheck.Percent(v));
 
-    [Fact] public void Unknown_settings_give_no_warning() => Assert.Empty(MotorCheck.Unknown.Warnings());
+    [Fact] public void Unknown_hands_off_gives_a_warning() => Assert.StartsWith("Hands-off protection could not be read", Assert.Single(MotorCheck.Unknown.Warnings()));
+    [Fact] public void Unknown_reverse_and_strength_give_no_warning() => Assert.Empty(new MotorCheck(true, null, null).Warnings());
     [Fact] public void Safe_settings_give_no_warning() => Assert.Empty(new MotorCheck(true, false, 60).Warnings());
 
     [Fact]

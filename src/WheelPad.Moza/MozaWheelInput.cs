@@ -19,7 +19,7 @@ public sealed class MozaWheelInput : IWheelInput
         var d = getHIDData(ref err);
         if (err == ERRORCODE.COLLECTIONCYCLEDATALOSS) LostReports++;
         else if (err != ERRORCODE.NORMAL)
-            return new WheelState { Status = err == ERRORCODE.NODEVICES ? T($"Wheel not connected") : T($"Wheel not ready ({err})") };
+            return new WheelState { Status = err == ERRORCODE.NODEVICES ? T($"Wheel not connected") : T($"Wheel not ready ({err}). Check that Pit House is open.") };
 
         // No angle yet means no wheel data yet.
         if (float.IsNaN(d.fSteeringWheelAngle)) return new WheelState { Status = T($"Waiting for wheel data") };

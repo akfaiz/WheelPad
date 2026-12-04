@@ -477,7 +477,7 @@ public partial class MainWindow : Window
         try
         {
             if (_engine.Paused) { ForceBox.IsChecked = false; Message.Text = T($"WheelPad is paused. Resume first."); return; }
-            string warnings = string.Concat(_motorCheck.Warnings().Select(x => "\n\n" + x));
+            string warnings = _realWheel ? string.Concat(_motorCheck.Warnings().Select(x => "\n\n" + x)) : ""; // a pretend wheel has no motor settings
             bool yes = Ask.Careful(_hwnd, T($"The wheel can move by itself. Keep fingers out of the spokes and hold the rim lightly.{warnings}\n\nTurn on wheel forces?"));
             // Pausing while the question is open clears the box. Then Yes must not turn forces on.
             if (yes && !_engine.Paused && ForceBox.IsChecked == true) { _force.Enable(); Message.Text = _cur.CenterStrength + _cur.Smoothness + _cur.ShakeStrength > 0 ? T($"Forces are on.") : T($"Forces are on, but every strength is 0%. Raise one to feel it."); }
@@ -559,7 +559,7 @@ public partial class MainWindow : Window
     {
         string hands = _motorCheck.HandsOff switch { true => T($"Hands-off protection: on"), false => T($"Hands-off protection: OFF. Turn it on in Pit House before using forces."), _ => T($"Hands-off protection: unknown") };
         string strength = _motorCheck.Strength is { } s ? T($"Force feedback strength in Pit House: {s}%") : T($"Force feedback strength in Pit House: unknown");
-        HandsText.Text = string.Join("\n", [hands, strength, .. (_motorCheck with { HandsOff = null }).Warnings()]); // the first line already tells about hands-off
+        HandsText.Text = string.Join("\n", [hands, strength, .. (_motorCheck with { HandsOff = true }).Warnings()]); // the first line already tells about hands-off
     }
 
     void ShowLimit()
