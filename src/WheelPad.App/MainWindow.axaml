@@ -59,7 +59,7 @@
           <Grid ColumnDefinitions="262,*,262">
             <StackPanel x:Name="LeftRows"/>
             <StackPanel Grid.Column="1" Margin="10,0" Spacing="10">
-              <w:PadView x:Name="PadPicture" MaxHeight="350"/>
+              <w:PadView x:Name="PadPicture" MaxHeight="390"/>
               <Grid ColumnDefinitions="150,*" RowDefinitions="Auto,Auto">
                 <TextBlock Text="{w:Tr 'Held on the wheel'}" Classes="quiet"/><TextBlock x:Name="PressedText" Grid.Column="1" TextWrapping="Wrap"/>
                 <TextBlock Text="{w:Tr 'Sent to the game'}" Classes="quiet" Grid.Row="1"/><TextBlock x:Name="OutText" Grid.Row="1" Grid.Column="1" TextWrapping="Wrap"/>

@@ -76,26 +76,36 @@ public sealed class CurveView : Drawn
     }
 }
 
-/// <summary>A picture of the controller. It shows what the game gets now, and what is set.</summary>
+/// <summary>A picture of the controller: its top edge above, its face below. It shows what the game gets now, and what is set. The light comes from the top.</summary>
 public sealed class PadView : Drawn
 {
-    const double W = 440, H = 320, StickTravel = 9;
-    sealed record Part(PadButton Button, string Label, Geometry Shape, Point Center, double Size = 12);
+    const double W = 440, H = 352, StickTravel = 12, Face = 52; // the face is drawn this much lower than its numbers
+    sealed record Part(PadButton Button, string Label, Geometry Shape, Point Center, double Size = 12, bool Top = false);
 
-    static readonly Geometry Body = Geometry.Parse("M 120,72 C 150,66 180,76 220,76 C 260,76 290,66 320,72 C 372,80 394,134 414,216 C 426,270 414,306 384,306 C 352,306 336,260 308,244 C 290,236 150,236 132,244 C 104,260 88,306 56,306 C 26,306 14,270 26,216 C 46,134 68,80 120,72 Z");
-    static readonly Rect LeftTrigger = new(92, 4, 56, 40), RightTrigger = new(292, 4, 56, 40);
-    static readonly Point LeftStick = new(124, 134), RightStick = new(270, 198);
+    // ---- face ----
+    static readonly Geometry Body = Geometry.Parse("M 220,72 C 262,72 304,60 346,64 C 384,68 402,90 410,122 C 420,162 430,212 426,248 C 422,280 400,294 378,288 C 358,284 348,266 328,254 C 304,240 264,238 220,240 C 176,238 136,240 112,254 C 92,266 82,284 62,288 C 40,294 18,280 14,248 C 10,212 20,162 30,122 C 38,90 56,68 94,64 C 136,60 178,72 220,72 Z");
+    // The darker middle of the face: the body's outline, 12 inside it all around.
+    static readonly Geometry Plate = Geometry.Parse("M 220,84 C 262,84 302,72 342,76 C 374,80 390,96 398,126 C 408,164 418,212 414,246 C 411,268 396,278 380,276 C 364,274 352,256 334,243 C 308,228 264,226 220,228 C 176,226 132,228 106,243 C 88,256 76,274 60,276 C 44,278 29,268 26,246 C 22,212 32,164 42,126 C 50,96 66,80 98,76 C 138,72 178,84 220,84 Z");
+    static readonly Point LeftStick = new(110, 132), RightStick = new(280, 186), Dpad = new(160, 186), Guide = new(220, 124);
+
+    // ---- top edge, seen from above: the triggers stand on it, the bumpers sit along its front ----
+    static readonly Geometry Edge = Geometry.Parse("M 90,26 L 168,26 C 180,26 182,38 194,38 L 246,38 C 258,38 260,26 272,26 L 350,26 C 384,26 402,34 404,52 L 406,74 C 408,92 392,98 370,98 L 70,98 C 48,98 32,92 34,74 L 36,52 C 38,34 56,26 90,26 Z");
+    static readonly Rect LeftTrigger = new(94, 4, 28, 62), RightTrigger = new(318, 4, 28, 62), PortBlock = new(194, 18, 52, 26), Port = new(206, 26, 28, 7);
+    static readonly Point[] Grips = [new(100, 100), new(340, 100)]; // the ends of the grips, under the edge
+
     static readonly Part[] Parts =
     [
-        new(PadButton.LB, "LB", Box(74, 48, 92, 24, 10), new(120, 60)), new(PadButton.RB, "RB", Box(274, 48, 92, 24, 10), new(320, 60)),
-        Round(PadButton.Y, "Y", 316, 106), Round(PadButton.B, "B", 344, 134), Round(PadButton.A, "A", 316, 162), Round(PadButton.X, "X", 288, 134),
-        new(PadButton.Back, "Back", Box(172, 124, 36, 20, 10), new(190, 134), 10), new(PadButton.Start, "Start", Box(230, 124, 36, 20, 10), new(248, 134), 10),
-        new(PadButton.Guide, "G", Disc(new(220, 102), 13), new(220, 102)),
+        new(PadButton.LB, "LB", Geometry.Parse("M 66,74 L 176,68 C 186,67 188,86 178,87 L 68,92 C 56,93 54,75 66,74 Z"), new(121, 80), Top: true),
+        new(PadButton.RB, "RB", Geometry.Parse("M 374,74 L 264,68 C 254,67 252,86 262,87 L 372,92 C 384,93 386,75 374,74 Z"), new(319, 80), Top: true),
+        Round(PadButton.Y, "Y", 336, 104), Round(PadButton.B, "B", 364, 132), Round(PadButton.A, "A", 336, 160), Round(PadButton.X, "X", 308, 132),
+        new(PadButton.Back, "Back", Box(157, 119, 34, 18, 9), new(174, 128), 10), new(PadButton.Start, "Start", Box(249, 119, 34, 18, 9), new(266, 128), 10),
+        new(PadButton.Guide, "G", Disc(Guide, 18), Guide, 14),
         new(PadButton.L3, "L3", Disc(LeftStick, 20), LeftStick), new(PadButton.R3, "R3", Disc(RightStick, 20), RightStick),
-        new(PadButton.DpadUp, "▲", Box(160, 168, 22, 22, 4), new(171, 179), 10), new(PadButton.DpadDown, "▼", Box(160, 210, 22, 22, 4), new(171, 221), 10),
-        new(PadButton.DpadLeft, "◀", Box(139, 189, 22, 22, 4), new(150, 200), 10), new(PadButton.DpadRight, "▶", Box(181, 189, 22, 22, 4), new(192, 200), 10),
+        new(PadButton.DpadUp, "▲", Box(150, 154, 20, 22, 4), new(160, 165), 10), new(PadButton.DpadDown, "▼", Box(150, 196, 20, 22, 4), new(160, 207), 10),
+        new(PadButton.DpadLeft, "◀", Box(128, 176, 22, 20, 4), new(139, 186), 10), new(PadButton.DpadRight, "▶", Box(170, 176, 22, 20, 4), new(181, 186), 10),
     ];
     static readonly Cursor Hand = new(StandardCursorType.Hand);
+    static readonly IBrush Shadow = new SolidColorBrush(Color.FromArgb(0x38, 0, 0, 0));
 
     uint _pressed, _set;
     double _left, _right;
@@ -110,6 +120,23 @@ public sealed class PadView : Drawn
     static Geometry Disc(Point c, double r) => new EllipseGeometry(new Rect(c.X - r, c.Y - r, 2 * r, 2 * r));
     static bool IsLook(PadButton? b) => b is PadButton.LookUp or PadButton.LookDown or PadButton.LookLeft or PadButton.LookRight;
     static Part Round(PadButton b, string s, double x, double y) => new(b, s, Disc(new(x, y), 15), new(x, y), 13);
+
+    // ---- shading ----
+    static Color Mix(Color a, Color b, double t) => Color.FromArgb(a.A, (byte)Math.Round(a.R + (b.R - a.R) * t), (byte)Math.Round(a.G + (b.G - a.G) * t), (byte)Math.Round(a.B + (b.B - a.B) * t));
+    static IBrush TopToBottom(Color top, Color bottom) => new LinearGradientBrush
+    {
+        StartPoint = new(0.5, 0, RelativeUnit.Relative), EndPoint = new(0.5, 1, RelativeUnit.Relative), GradientStops = { new(top, 0), new(bottom, 1) },
+    };
+    /// <summary>Lighter on top, like a part that stands out.</summary>
+    static IBrush Raised(Color c, double light = .3) => TopToBottom(Mix(c, Colors.White, light), Mix(c, Colors.Black, .12));
+    /// <summary>Darker on top, like a part pressed in or a hollow.</summary>
+    static IBrush Sunk(Color c) => TopToBottom(Mix(c, Colors.Black, .2), Mix(c, Colors.White, .08));
+    Color Tone(string key) => Paint(key) is ISolidColorBrush b ? b.Color : Colors.Gray;
+
+    static void DropShadow(DrawingContext dc, Geometry g, double depth)
+    {
+        for (double d = depth / 2; d <= depth; d += depth / 2) { using var _ = dc.PushTransform(Matrix.CreateTranslation(0, d)); dc.DrawGeometry(Shadow, null, g); }
+    }
 
     public void Show(PadFrame f, Profile p, PadButton? waiting)
     {
@@ -136,7 +163,7 @@ public sealed class PadView : Drawn
     {
         if (Scale <= 0) return null;
         var p = e.GetPosition(this).Transform(Fit.Invert());
-        return Parts.FirstOrDefault(x => x.Shape.FillContains(p));
+        return Parts.FirstOrDefault(x => x.Shape.FillContains(x.Top ? p : p - new Vector(0, Face)));
     }
 
     protected override void OnPointerMoved(PointerEventArgs e)
@@ -157,36 +184,63 @@ public sealed class PadView : Drawn
     {
         dc.FillRectangle(Brushes.Transparent, new Rect(Bounds.Size)); // so the mouse is seen everywhere
         using var _ = dc.PushTransform(Fit);
-        IBrush active = Paint("ActiveBrush"), onActive = Paint("OnActiveBrush"), body = Paint("PadBody"), part = Paint("PadPart"), hollow = Paint("PadHollow"), line = Paint("PadLine"), text = Paint("PadText");
+        Color active = Tone("ActiveBrush"), body = Tone("PadBody"), part = Tone("PadPart"), hollow = Tone("PadHollow");
+        IBrush onActive = Paint("OnActiveBrush"), line = Paint("PadLine"), text = Paint("PadText");
         var pen = new Pen(line, 1.5);
 
         void Text(string s, Point c, double size, IBrush color) { var t = Words(s, size, color); dc.DrawText(t, new(c.X - t.Width / 2, c.Y - t.Height / 2)); }
 
+        // ---- top edge ----
+        IBrush grip = Raised(Mix(body, Colors.Black, .15), .1);
+        foreach (var g in Grips) dc.DrawEllipse(grip, pen, g, 30, 9);
+        DropShadow(dc, Edge, 4);
+        dc.DrawGeometry(Raised(body, .16), pen, Edge);
+        dc.DrawRectangle(Raised(body, .22), pen, PortBlock, 5, 5);
+        dc.DrawRectangle(new SolidColorBrush(Mix(body, Colors.Black, .5)), null, Port, 2, 2);
         void Trigger(Rect r, double v, string s)
         {
-            dc.DrawRectangle(part, pen, r, 12, 12);
-            Text(s, r.Center, 12, text);
+            var shape = new RectangleGeometry(r, 13, 13);
+            DropShadow(dc, shape, 3);
+            dc.DrawGeometry(v > 0 ? Sunk(part) : Raised(part), pen, shape);
             var full = new Rect(r.X, r.Bottom - v * r.Height, r.Width, v * r.Height);
-            using var round = dc.PushClip(new RoundedRect(r, 12));
+            Text(s, r.Center, 11, text);
+            using var round = dc.PushClip(new RoundedRect(r, 13));
             using var filled = dc.PushClip(full);
-            dc.FillRectangle(active, full);
-            Text(s, r.Center, 12, onActive); // the letters change color where the fill is
+            dc.FillRectangle(Raised(active, .18), full);
+            Text(s, r.Center, 11, onActive); // the letters change color where the fill is
         }
         Trigger(LeftTrigger, _left, "LT"); Trigger(RightTrigger, _right, "RT");
-        dc.DrawGeometry(body, pen, Body);
-        Pen Waiting() => new(active, 3.5, new DashStyle([1.5, 1], 0));
-        dc.DrawEllipse(hollow, pen, LeftStick, 32, 32);
-        dc.DrawEllipse(hollow, IsLook(_waiting) ? Waiting() : IsLook(_pointed) ? new Pen(text, 3) : pen, RightStick, 32, 32);
+
+        // ---- face ----
+        Pen Waiting() => new(Paint("ActiveBrush"), 3.5, new DashStyle([1.5, 1], 0));
+        using (dc.PushTransform(Matrix.CreateTranslation(0, Face)))
+        {
+            DropShadow(dc, Body, 6);
+            dc.DrawGeometry(Raised(body, .2), pen, Body);
+            dc.DrawGeometry(Raised(Mix(body, Colors.Black, .18), .06), null, Plate);
+            IBrush stem = new SolidColorBrush(Mix(hollow, Colors.Black, .4));
+            foreach (var (c, look) in new[] { (LeftStick, false), (RightStick, true) })
+            {
+                var edge = look && IsLook(_waiting) ? Waiting() : look && IsLook(_pointed) ? new Pen(text, 3) : pen;
+                dc.DrawEllipse(Sunk(hollow), edge, c, 32, 32);
+                dc.DrawEllipse(stem, null, c, 14, 14); // the stick stays here, so the cap seems to lean when it moves
+            }
+            dc.DrawEllipse(Sunk(hollow), pen, Dpad, 33, 33); // the dish under the D-pad
+            dc.DrawRectangle(Raised(part), null, new Rect(Dpad.X - 10, Dpad.Y - 10, 20, 20)); // the middle of the cross
+            dc.DrawEllipse(Sunk(hollow), pen, Guide, 24, 24); // the ring around Guide
+        }
 
         foreach (var p in Parts)
         {
             bool on = (_pressed & (uint)p.Button) != 0, set = (_set & (uint)p.Button) != 0;
             Point stick = p.Button == PadButton.L3 ? _leftStick : p.Button == PadButton.R3 ? _rightStick : default;
-            using var moved = dc.PushTransform(Matrix.CreateTranslation(stick.X * StickTravel, stick.Y * StickTravel));
+            double sink = on ? 1.5 : 0; // a pressed part goes in a little
+            using var moved = dc.PushTransform(Matrix.CreateTranslation(stick.X * StickTravel, stick.Y * StickTravel + sink + (p.Top ? 0 : Face)));
             var edge = _waiting == p.Button ? Waiting() : _pointed == p.Button ? new Pen(text, 3) : set ? pen : new Pen(line, 1.5, DashStyle.Dash);
-            dc.DrawGeometry(on ? active : set ? part : hollow, edge, p.Shape);
+            if (set && !on) DropShadow(dc, p.Shape, 2.5);
+            dc.DrawGeometry(on ? Sunk(active) : set ? Raised(part) : Sunk(hollow), edge, p.Shape);
             Text(p.Label, p.Center, p.Size, on ? onActive : text);
-            if (stick != default) dc.DrawEllipse(null, new Pen(active, 3), p.Center, 23, 23);
+            if (stick != default) dc.DrawEllipse(null, new Pen(Paint("ActiveBrush"), 3), p.Center, 23, 23);
         }
     }
 }

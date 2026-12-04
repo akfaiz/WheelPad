@@ -73,7 +73,7 @@ Gas is the right trigger and brake is the left trigger.
 
 **Guide** is the Xbox logo button. Windows and Steam may use it, but most games can't see it.
 
-**The picture of the controller** shows what the game gets. Orange parts are active now. Parts with a dashed edge are not set.
+**The picture of the controller** shows what the game gets. The top part is the controller's top edge, with the bumpers and the triggers behind them. Below it is the face. Orange parts are active now. Parts with a dashed edge are not set.
 
 **Pause:** press **Ctrl+Alt+P**, even while a game is in front. Every input is released and forces turn off. Press it again to resume. Forces stay off until you turn them on. If you resume while pressing the gas, the car speeds up.
 

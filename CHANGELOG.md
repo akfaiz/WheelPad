@@ -22,6 +22,7 @@ What changed in WheelPad, newest first. It follows [Keep a Changelog](https://ke
 - Warnings about the wheel's own force settings: reversed force and 0% strength.
 - The Guide button (the Xbox logo).
 - The clutch pedal can push a stick gradually.
+- A shaded controller picture, with a view of the top edge for the bumpers and triggers.
 - Combination keys: hold one of up to 4 keys and press a wheel button to send a different controller button.
 - Language: same as Windows, English or Bahasa Indonesia.
 - A line that says what to do next, and a **Not saved** label.
