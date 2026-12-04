@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using static WheelPad.Lang;
 
 namespace WheelPad;
@@ -15,7 +16,7 @@ public interface IWheelLimit
 /// Changes the wheel's turning limit and puts the old one back. The old limit is written to a file before
 /// anything changes, so a crash cannot lose it. Methods can block, so call them away from the window's thread.
 /// </summary>
-public sealed class LimitKeeper
+public sealed partial class LimitKeeper
 {
     public const int Min = 90, Max = 2000;  // what the SDK accepts
     const double NearMiddle = 20;           // a new limit must never shove a turned wheel back
@@ -23,6 +24,8 @@ public sealed class LimitKeeper
 
     /// <summary>Set and Before: the limits we may have left on the wheel. Old values are the user's own.</summary>
     sealed record Saved(int OldLimit, int OldGame, int Set, int Before);
+    /// <summary>Made when building, so trimming the setup file cannot break it.</summary>
+    [JsonSerializable(typeof(Saved))] sealed partial class SavedJson : JsonSerializerContext;
 
     readonly Lock _gate = new();
     readonly IWheelLimit _wheel;
@@ -36,7 +39,7 @@ public sealed class LimitKeeper
     public LimitKeeper(IWheelLimit wheel, string file, Action<int>? sleep = null)
     {
         _wheel = wheel; _file = file; _sleep = sleep ?? Thread.Sleep;
-        try { if (File.Exists(file)) _saved = JsonSerializer.Deserialize<Saved>(File.ReadAllText(file)); }
+        try { if (File.Exists(file)) _saved = JsonSerializer.Deserialize(File.ReadAllText(file), SavedJson.Default.Saved); }
         catch (Exception e) when (e is JsonException or IOException or UnauthorizedAccessException) { _error = () => T($"The saved wheel limit could not be read. Check the limit in Pit House."); }
         if (_saved is { } s && (!Ok(s.OldLimit) || !Ok(s.OldGame))) { _saved = null; _error = () => T($"The saved wheel limit is not valid. Check the limit in Pit House."); }
     }
@@ -125,7 +128,7 @@ public sealed class LimitKeeper
         try
         {
             Directory.CreateDirectory(Path.GetDirectoryName(_file)!);
-            File.WriteAllText(_file + ".tmp", JsonSerializer.Serialize(_saved));
+            File.WriteAllText(_file + ".tmp", JsonSerializer.Serialize(_saved!, SavedJson.Default.Saved));
             File.Move(_file + ".tmp", _file, overwrite: true);
             return true;
         }

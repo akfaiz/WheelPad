@@ -1,0 +1,14 @@
+<Project>
+  <!--
+    The setup file trims .NET itself to make it smaller. Every other library stays exactly as it is:
+    HIDMaestro (its hash is checked), the motor code, Avalonia, the Moza SDK and WheelPad's own code.
+  -->
+  <Target Name="TrimOnlyDotNet" AfterTargets="PrepareForILLink" Condition="'$(PublishTrimmed)' == 'true'">
+    <Error Condition="'$(TrimMode)' != 'partial'" Text="Use TrimMode partial, so only .NET is trimmed." />
+    <ItemGroup>
+      <ManagedAssemblyToLink Condition="!$([System.String]::Copy('%(Filename)').StartsWith('System.')) and !$([System.String]::Copy('%(Filename)').StartsWith('Microsoft.')) and '%(Filename)' != 'mscorlib' and '%(Filename)' != 'netstandard'">
+        <IsTrimmable>false</IsTrimmable>
+      </ManagedAssemblyToLink>
+    </ItemGroup>
+  </Target>
+</Project>

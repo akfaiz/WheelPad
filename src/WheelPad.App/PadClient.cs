@@ -24,9 +24,8 @@ sealed class PadClient : IPadLink
         Directory.CreateDirectory(LogDir);
         if (!await TryPipe(300)) // reuse one that is still running
         {
-            // The installer puts both programs in one folder. A developer build uses a PadHost folder.
-            string exe = Path.Combine(AppContext.BaseDirectory, "WheelPad.PadHost.exe");
-            if (!File.Exists(exe)) exe = Path.Combine(AppContext.BaseDirectory, "PadHost", "WheelPad.PadHost.exe");
+            // Its own folder, because the setup file trims .NET differently for each program.
+            string exe = Path.Combine(AppContext.BaseDirectory, "PadHost", "WheelPad.PadHost.exe");
             if (!File.Exists(exe)) throw new InvalidOperationException(T($"WheelPad.PadHost.exe is missing. Reinstall WheelPad."));
             try
             {

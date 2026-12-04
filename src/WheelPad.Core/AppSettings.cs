@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Serialization;
 
 namespace WheelPad;
 
@@ -16,7 +17,7 @@ public sealed class AppSettings
     public static AppSettings Load(string file)
     {
         AppSettings s = new();
-        try { if (File.Exists(file)) s = JsonSerializer.Deserialize<AppSettings>(File.ReadAllText(file)) ?? s; }
+        try { if (File.Exists(file)) s = JsonSerializer.Deserialize(File.ReadAllText(file), AppSettingsJson.Default.AppSettings) ?? s; }
         catch (Exception e) when (e is JsonException or IOException or UnauthorizedAccessException) { }
         if (!Themes.Contains(s.Theme)) s.Theme = "System";
         if (!Languages.Contains(s.Language)) s.Language = "System";
@@ -26,7 +27,11 @@ public sealed class AppSettings
     public void Save(string file)
     {
         Directory.CreateDirectory(Path.GetDirectoryName(file)!);
-        File.WriteAllText(file + ".tmp", JsonSerializer.Serialize(this));
+        File.WriteAllText(file + ".tmp", JsonSerializer.Serialize(this, AppSettingsJson.Default.AppSettings));
         File.Move(file + ".tmp", file, overwrite: true);
     }
 }
+
+/// <summary>Made when building, so trimming the setup file cannot break it.</summary>
+[JsonSerializable(typeof(AppSettings))]
+sealed partial class AppSettingsJson : JsonSerializerContext;

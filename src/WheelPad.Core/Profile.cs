@@ -91,9 +91,13 @@ public sealed class Profile
     }
 }
 
+/// <summary>Made when building, so trimming the setup file cannot break it.</summary>
+[JsonSourceGenerationOptions(WriteIndented = true, UseStringEnumConverter = true)]
+[JsonSerializable(typeof(Profile))]
+sealed partial class ProfileJson : JsonSerializerContext;
+
 public sealed class ProfileStore(string dir)
 {
-    static readonly JsonSerializerOptions Json = new() { WriteIndented = true, Converters = { new JsonStringEnumConverter() } };
 
     public static string DefaultDir => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "WheelPad", "profiles");
 
@@ -102,7 +106,7 @@ public sealed class ProfileStore(string dir)
     /// <summary>A profile file is never this big.</summary>
     public const int MaxBytes = 1 << 20;
 
-    public static string ToJson(Profile p) => JsonSerializer.Serialize(p, Json);
+    public static string ToJson(Profile p) => JsonSerializer.Serialize(p, ProfileJson.Default.Profile);
 
     /// <summary>A profile from a file someone gave. Throws JsonException if the text is not a profile.</summary>
     public static Profile Read(string json)
@@ -110,7 +114,7 @@ public sealed class ProfileStore(string dir)
         using (var doc = JsonDocument.Parse(json))
             if (doc.RootElement.ValueKind != JsonValueKind.Object || !doc.RootElement.TryGetProperty(nameof(Profile.Name), out var n) || n.ValueKind != JsonValueKind.String)
                 throw new JsonException("Not a profile");
-        return (JsonSerializer.Deserialize<Profile>(json, Json) ?? throw new JsonException("Not a profile")).Sanitize();
+        return (JsonSerializer.Deserialize(json, ProfileJson.Default.Profile) ?? throw new JsonException("Not a profile")).Sanitize();
     }
 
     public List<Profile> Load()
@@ -120,7 +124,7 @@ public sealed class ProfileStore(string dir)
         var list = new List<Profile>();
         foreach (var f in Directory.GetFiles(dir, "*.json").Order())
         {
-            try { if (JsonSerializer.Deserialize<Profile>(File.ReadAllText(f), Json) is { } p) list.Add(p.Sanitize()); }
+            try { if (JsonSerializer.Deserialize(File.ReadAllText(f), ProfileJson.Default.Profile) is { } p) list.Add(p.Sanitize()); }
             catch (Exception e) when (e is JsonException or IOException or UnauthorizedAccessException) { Problems.Add(Path.GetFileName(f)); }
         }
         if (list.Count == 0) list.Add(new Profile());
