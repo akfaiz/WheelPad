@@ -164,6 +164,10 @@
           <RadioButton x:Name="LanguageIndonesian" GroupName="language" Content="Bahasa Indonesia" IsCheckedChanged="Language_Changed"/>
           <TextBlock Text="{w:Tr 'Pause keys'}" Classes="h" Margin="0,18,0,8"/>
           <TextBlock x:Name="PauseKeyText" TextWrapping="Wrap"/>
+          <TextBlock Text="{w:Tr 'Real wheel'}" Classes="h" Margin="0,18,0,8"/>
+          <CheckBox x:Name="HideBox" Content="{w:Tr 'Hide the real wheel from games (needs HidHide)'}" IsCheckedChanged="Hide_Changed"/>
+          <TextBlock Classes="quiet" Text="{w:Tr 'Use it if a game sees both the wheel and the fake controller. The wheel stays hidden while WheelPad is open.'}"/>
+          <TextBlock x:Name="HideText" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/>
           <TextBlock Text="{w:Tr 'Files'}" Classes="h" Margin="0,18,0,8"/>
           <StackPanel Orientation="Horizontal" Spacing="8">
             <Button Content="{w:Tr 'Open profiles folder'}" Click="OpenProfiles_Click"/>

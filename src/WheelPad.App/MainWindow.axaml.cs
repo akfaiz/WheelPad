@@ -50,6 +50,7 @@ public partial class MainWindow : Window
         _motor = wheel is MozaWheelInput ? new DirectInputForce(_hwnd) : new NoForce();
         _force = new ForceController(_motor);
         _realWheel = wheel is MozaWheelInput; _brokenWheel = wheel is BrokenWheel;
+        _hider = new(HidHide.Open, MozaModel.InstanceIds, HidHide.Running, HidHide.OwnPath);
         ShowSettings();
 
         AddSlider(SteerPanel, () => T($"Range"), 90, 900, 10, "0°", p => p.SteeringRange, (p, v) => p.SteeringRange = v, () => T($"How far you turn the wheel for full steering, from one end to the other. Smaller is faster."));
@@ -78,10 +79,10 @@ public partial class MainWindow : Window
         _engine.Start();
         _ui.Tick += (_, _) => UpdateLive(); _ui.Start();
         _autoTimer.Tick += (_, _) => AutoSwitch(); _autoTimer.Start();
-        _wheelTimer.Tick += (_, _) => { HandsTick(); ModelTick(); }; if (shot is null) _wheelTimer.Start();
+        _wheelTimer.Tick += (_, _) => { HandsTick(); ModelTick(); HideTick(); }; if (shot is null) _wheelTimer.Start();
         Win32Properties.AddWndProcHookCallback(this, (nint h, uint msg, nint w, nint l, ref bool handled) => { if (msg == 0x0312 && w == PauseKeyId) { handled = true; TogglePause(); } return 0; });
         _pauseKeys = RegisterHotKey(_hwnd, PauseKeyId, 0x4000 | 0x0002 | 0x0001, 'P'); // false if another program uses the keys
-        Text(ShowPauseKeys); Text(ShowHands);
+        Text(ShowPauseKeys); Text(ShowHands); Text(ShowHide);
         UpdateLive(); // the texts are there when the window opens
         Closed += (_, _) => UnregisterHotKey(_hwnd, PauseKeyId);
         // Not TextChanged: it comes later, when _loading is already false.
@@ -347,6 +348,7 @@ public partial class MainWindow : Window
         LanguageSystem.IsChecked = _settings.Language == "System"; LanguageEnglish.IsChecked = _settings.Language == "English"; LanguageIndonesian.IsChecked = _settings.Language == "Indonesian";
         _loading = false;
         ApplyTheme();
+        _loading = true; HideBox.IsChecked = _settings.HideWheel; _loading = false;
         VersionText.Text = "WheelPad " + typeof(MainWindow).Assembly.GetName().Version?.ToString(3);
     }
 
@@ -591,6 +593,60 @@ public partial class MainWindow : Window
         try { _model = await Task.Run(MozaModel.Name); }
         finally { _modelBusy = false; }
     }
+
+    // ---- hiding the real wheel ----
+    const int HideRetryMs = 5000;
+    readonly WheelHider _hider;
+    bool _hideBusy, _hideAsking, _hideConnected;
+    double _hideNext;
+
+    void Hide_Changed(object s, RoutedEventArgs e)
+    {
+        if (_loading || _hideAsking || (HideBox.IsChecked == true) == _settings.HideWheel) return;
+        if (HideBox.IsChecked != true) { SetHide(false); return; }
+        _hideAsking = true;
+        Dispatcher.UIThread.Post(AskHide); // later, so a screen reader is not held up by the question
+    }
+
+    void AskHide()
+    {
+        try
+        {
+            if (Ask.Question(_hwnd, T($"While WheelPad is open, other programs will not see your wheel. WheelPad and Pit House are added to HidHide's allowed programs.\n\nHide the real wheel?")) && HideBox.IsChecked == true) SetHide(true);
+            else HideBox.IsChecked = false;
+        }
+        finally { _hideAsking = false; }
+    }
+
+    void SetHide(bool hide)
+    {
+        _settings.HideWheel = hide; _hideNext = 0;
+        Try(() => _settings.Save(AppSettings.DefaultFile));
+        ShowHide();
+    }
+
+    // Tries again until it works, and again after the wheel reconnects. Slow, so never on the window's thread.
+    async void HideTick()
+    {
+        if (!_realWheel || _hideBusy) return;
+        bool connected = _engine.Snapshot().Wheel.Connected;
+        if (connected != _hideConnected) { _hideConnected = connected; _hideNext = 0; }
+        double now = _clock.Elapsed.TotalMilliseconds;
+        bool want = _settings.HideWheel;
+        if (now < _hideNext || (!want && _hider.State == HideState.Off)) return;
+        _hideBusy = true;
+        _hideNext = double.MaxValue; // done, unless it did not work
+        try
+        {
+            await Task.Run(want ? _hider.Hide : _hider.Show);
+            if (_hider.State is not (HideState.Hidden or HideState.Off or HideState.NotInstalled) && _hideNext == double.MaxValue) _hideNext = _clock.Elapsed.TotalMilliseconds + HideRetryMs;
+            if (_settings.HideWheel != want) _hideNext = 0; // changed while working
+            ShowHide();
+        }
+        finally { _hideBusy = false; }
+    }
+
+    void ShowHide() => HideText.Text = _settings.HideWheel && !_realWheel ? T($"Nothing is hidden without a real wheel.") : _settings.HideWheel || _hider.State == HideState.Failed ? _hider.Message() : "";
 
     // ---- controller ----
     async void StartStop_Click(object s, RoutedEventArgs e) { if (_session.Running) _session.Stop(T($"Controller stopped.")); else await StartAsync(); }

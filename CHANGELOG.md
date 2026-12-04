@@ -27,6 +27,7 @@ What changed in WheelPad, newest first. It follows [Keep a Changelog](https://ke
 - Each pedal can skip the game's dead zone.
 - Set how far you turn before the center pull is at full strength.
 - Turn down the light shaking on its own.
+- Hide the real wheel from games with HidHide, if you installed it.
 - Export and import profiles.
 - A graph of the last 5 seconds of steering, gas and brake, as the game gets them.
 - A shaded controller picture, with a view of the top edge for the bumpers and triggers.

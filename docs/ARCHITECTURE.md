@@ -47,6 +47,7 @@ Core has no window, wheel or driver code, so tests can run without hardware. Oth
 | `IWheelInput` | `MozaWheelInput` | `SimWheel` |
 | `IWheelForce` | `DirectInputForce` | `NoForce` |
 | `IPadLink` | `PadClient` | None. `--sim` uses the real one |
+| `IHidHide` | `HidHide` | None. `--sim` hides nothing |
 
 The window uses code-behind. There are no view models. Rules that don't need the window are in Core:
 
@@ -55,6 +56,7 @@ The window uses code-behind. There are no view models. Rules that don't need the
 | `ProfileList` | Saves, copies and deletes profiles, and knows which are not saved |
 | `ButtonSetup` | The steps for setting buttons |
 | `MotorCheck` | Warns about the wheel's own motor settings |
+| `WheelHider` | Hides the real wheel with HidHide while WheelPad is open |
 | `PadSession` | Starts, stops and reconnects the controller |
 | `Lang` | Finds each text in the chosen language. `IndonesianTexts` has the Indonesian ones |
 
@@ -75,6 +77,16 @@ While paused, the engine sends empty frames.
 4. `DirectInputForce` sends the result to the motor.
 
 DirectInput is used because the Moza SDK's force calls work only while the WheelPad window is in front.
+
+## Hiding the real wheel
+
+Off unless the user turns it on and has installed HidHide. `HidHide` in the app talks to the driver, and `WheelHider` decides what to do.
+
+- Only HidHide's list for the running program is used for the wheel. Windows drops it when WheelPad ends, so a crash never leaves the wheel hidden.
+- WheelPad and Pit House are added to the allowed list first. Nothing is hidden unless Pit House can be allowed.
+- Entries other programs put on the allowed list are kept.
+- WheelPad never turns HidHide's **Enable device hiding** on or off, because that changes hiding for other programs too.
+- HidHide only stops new openings. A game that already has the wheel open keeps it.
 
 ## The pipe
 
@@ -132,7 +144,7 @@ The host sends back 2 bytes: left motor, right motor.
 |---|---|
 | Engine | Wheel reading, mapping and sending |
 | Window | The window, vibration from the pipe, forces (every 50 ms), and switching profiles for games (every 2 seconds) |
-| Background | The wheel's motor settings and the wheel model, because the wheel can be slow to answer |
+| Background | The wheel's motor settings, the wheel model and HidHide, because they can be slow to answer |
 
 - The engine reads the current profile at any time. Replace `Profile.Buttons` with a new dictionary, and `Profile.ComboKeys` and `Profile.Combos` with new lists. Never change them in place.
 - Call `DirectInputForce` and `PadSession` from the window's thread only.

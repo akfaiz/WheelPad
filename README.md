@@ -91,6 +91,20 @@ Gas is the right trigger and brake is the left trigger.
 
 **What the game gets** on the **Profile** page shows the last 5 seconds of steering, gas and brake, as the game gets them.
 
+## Hide the real wheel
+
+A game may see both your wheel and the fake controller. WheelPad can hide the wheel with [HidHide](https://github.com/nefarius/HidHide), which you install yourself.
+
+1. Install HidHide and restart Windows.
+2. Open **HidHide Configuration Client**, tick **Enable device hiding**, and close it.
+3. Turn on the wheel and open Pit House.
+4. In WheelPad, open the **Settings** page and tick **Hide the real wheel from games**.
+5. Start your game after the wheel is hidden. A game that was already open still sees it.
+
+The wheel is hidden only while WheelPad is open. It comes back when WheelPad closes, even after a crash, because WheelPad uses HidHide's list for the running program only. WheelPad and Pit House still see it. Other programs don't, including games that use the wheel directly.
+
+If Pit House loses the wheel, untick the box, then restart Pit House.
+
 ## Set up a game
 
 1. If you use Steam, turn off **Steam Input** for the game.
@@ -107,11 +121,13 @@ WheelPad doesn't try to get around anti-cheat. If a game blocks fake controllers
 | The controller restarts while you play | Let go of the gas. Everything is released, then works again after about 2 seconds. **If you keep holding the gas, the car speeds up again.** |
 | Wheel not connected | Check its power and USB cable, and open Pit House. |
 | Controller did not start | Click **Start controller** again and choose **Yes**. Look in `%LOCALAPPDATA%\WheelPad\logs`. |
-| The game sees two controllers | Unplug other controllers and turn off Steam Input. |
+| The game sees two controllers | Unplug other controllers and turn off Steam Input. If one of them is your wheel, [hide it](#hide-the-real-wheel). |
 | Gas or a button stays pressed | Click **Start controller** again. This clears a leftover controller. |
 | Forces turned off with a message | Close other wheel games, then turn forces on again. |
 
 ## What it adds to your PC
+
+**HidHide's allowed programs.** If you hide the real wheel, WheelPad adds itself and Pit House to HidHide's list of allowed programs. They stay there. Remove them in HidHide Configuration Client if you like.
 
 **HIDMaestro driver and certificate.** They are added the first time you start the controller. Windows will trust software signed with that certificate, which lasts 10 years. Its key stays on your PC. If malware got the key, it could make its own programs look trusted.
 

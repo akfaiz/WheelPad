@@ -12,6 +12,8 @@ public sealed class AppSettings
 
     public string Theme { get; set; } = "System";
     public string Language { get; set; } = "System";
+    /// <summary>Hide the real wheel from other programs with HidHide. Off until the user turns it on.</summary>
+    public bool HideWheel { get; set; }
 
     /// <summary>Uses the normal settings if the file is missing or broken.</summary>
     public static AppSettings Load(string file)

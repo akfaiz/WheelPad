@@ -252,5 +252,21 @@ static class IndonesianTexts
         ["Files"] = "File",
         ["Open profiles folder"] = "Buka folder profil",
         ["Open logs folder"] = "Buka folder log",
+
+        // ---- hiding the real wheel ----
+        ["Real wheel"] = "Setir asli",
+        ["Hide the real wheel from games (needs HidHide)"] = "Sembunyikan setir asli dari game (perlu HidHide)",
+        ["Use it if a game sees both the wheel and the fake controller. The wheel stays hidden while WheelPad is open."] = "Pakai jika game melihat setir dan kontroler tiruan sekaligus. Setir tetap tersembunyi selama WheelPad terbuka.",
+        ["While WheelPad is open, other programs will not see your wheel. WheelPad and Pit House are added to HidHide's allowed programs.\n\nHide the real wheel?"] = "Selama WheelPad terbuka, program lain tidak akan melihat setir Anda. WheelPad dan Pit House ditambahkan ke daftar program yang diizinkan HidHide.\n\nSembunyikan setir asli?",
+        ["Nothing is hidden without a real wheel."] = "Tidak ada yang disembunyikan tanpa setir asli.",
+        ["The wheel is hidden from other programs. Start your game now. A game that was already open still sees it."] = "Setir tersembunyi dari program lain. Buka game sekarang. Game yang sudah terbuka masih melihatnya.",
+        ["HidHide is not installed. Install it from github.com/nefarius/HidHide, restart Windows, then open WheelPad again."] = "HidHide belum terpasang. Pasang dari github.com/nefarius/HidHide, mulai ulang Windows, lalu buka lagi WheelPad.",
+        ["Not hidden yet. Open HidHide Configuration Client, tick Enable device hiding, then close it."] = "Belum tersembunyi. Buka HidHide Configuration Client, centang Enable device hiding, lalu tutup.",
+        ["Not hidden. HidHide has its application list inverted. Turn that off in HidHide Configuration Client, then close it."] = "Tidak disembunyikan. Daftar aplikasi HidHide sedang dibalik. Matikan di HidHide Configuration Client, lalu tutup.",
+        ["Waiting for the wheel."] = "Menunggu setir.",
+        ["Not hidden yet. Open Pit House, so it can be allowed to see the wheel."] = "Belum tersembunyi. Buka Pit House, supaya bisa diizinkan melihat setir.",
+        ["Could not change HidHide: {0}"] = "Tidak bisa mengubah HidHide: {0}",
+        ["HidHide is busy. Close HidHide Configuration Client."] = "HidHide sedang dipakai. Tutup HidHide Configuration Client.",
+        ["This HidHide version is too old. Install the newest one."] = "Versi HidHide ini terlalu lama. Pasang yang terbaru.",
     };
 }
