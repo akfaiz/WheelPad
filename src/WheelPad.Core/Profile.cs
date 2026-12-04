@@ -43,6 +43,8 @@ public sealed class Profile
     public bool InvertSteering { get; set; }
     /// <summary>0..1, off by default. See ForceController for the hard limit.</summary>
     public double CenterStrength { get; set; }
+    /// <summary>How far from the middle the center pull is at full strength, as a part of the way to the wheel's stop.</summary>
+    public double CenterReach { get; set; } = 0.3;
     public double ShakeStrength { get; set; }
     public double Smoothness { get; set; }
     public PedalSettings Gas { get; set; } = new();
@@ -76,6 +78,7 @@ public sealed class Profile
         SteeringCurve = C(SteeringCurve, 0.3, 3, 1);
         CenterStrength = C(CenterStrength, 0, 1, 0);
         ShakeStrength = C(ShakeStrength, 0, 1, 0);
+        CenterReach = C(CenterReach, 0.05, 0.6, 0.3);
         Smoothness = C(Smoothness, 0, 1, 0);
         if (!Enum.IsDefined(ClutchUse)) ClutchUse = StickPush.None;
         if (!Enum.IsDefined(HandbrakeUse)) HandbrakeUse = StickPush.None;

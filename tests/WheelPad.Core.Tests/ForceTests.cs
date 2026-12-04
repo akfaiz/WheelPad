@@ -27,7 +27,7 @@ public class ForceTests
     {
         foreach (var (l, r) in new (byte, byte)[] { (0, 0), (255, 0), (0, 255), (255, 255), (90, 200) })
         {
-            var x = ForceController.Compute(new Profile { CenterStrength = center, ShakeStrength = shake, Smoothness = center }, l, r, 50);
+            var x = ForceController.Compute(new Profile { CenterStrength = center, ShakeStrength = shake, Smoothness = center, CenterReach = center }, l, r, 50);
             Assert.InRange(x.Total, 0, ForceController.MaxForce);
             foreach (int v in new[] { x.Spring, x.SpringLimit, x.Damper, x.DamperLimit, x.ShakeLow, x.ShakeHigh }) Assert.InRange(v, 0, 10000);
         }
@@ -80,6 +80,14 @@ public class ForceTests
     {
         var x = ForceController.Compute(new Profile { Smoothness = .5 }, 0, 0, 1);
         Assert.Equal(new ForceSet(0, 0, 5000, 1500, 0, 0), x);
+    }
+
+    [Theory] [InlineData(.05, .3, 500)] [InlineData(1, .3, 10000)] [InlineData(.5, .3, 5000)] [InlineData(.05, .05, 3000)] [InlineData(.05, .6, 250)] [InlineData(1, .05, 10000)]
+    public void CenterReachSetsHowSteepThePullIs(double strength, double reach, int steep)
+    {
+        var x = ForceController.Compute(new Profile { CenterStrength = strength, CenterReach = reach }, 0, 0, 1);
+        Assert.Equal(steep, x.Spring);
+        Assert.Equal((int)(strength * ForceController.MaxForce), x.SpringLimit); // reach never changes how strong it gets
     }
 
     [Fact]

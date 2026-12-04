@@ -63,6 +63,7 @@ public partial class MainWindow : Window
             AddSlider(panel, () => pedal switch { 0 => T($"Gas curve"), 1 => T($"Brake curve"), 2 => T($"Clutch curve"), _ => T($"Handbrake curve") }, .5, 2.5, .1, "0.0", p => get(p).Curve, (p, v) => get(p).Curve = v, () => T($"1 is a straight line. Higher is gentler at first."));
         }
         AddSlider(ForcePanel, () => T($"Center pull"), 0, 1, .05, "0%", p => p.CenterStrength, (p, v) => p.CenterStrength = v, () => T($"Pulls the wheel back to the middle. Start at 5%."));
+        AddSlider(ForcePanel, () => T($"Center pull full at"), .05, .6, .05, "0%", p => p.CenterReach, (p, v) => p.CenterReach = v, () => T($"How far you turn, as a part of the way to the wheel's stop, before the pull reaches its strength. Smaller feels firmer near the middle, but the wheel may swing."));
         AddSlider(ForcePanel, () => T($"Smoothness"), 0, 1, .05, "0%", p => p.Smoothness, (p, v) => p.Smoothness = v, () => T($"Adds resistance, so the wheel does not swing past the middle. Start at 5%."));
         AddSlider(ForcePanel, () => T($"Game shaking"), 0, 1, .05, "0%", p => p.ShakeStrength, (p, v) => p.ShakeStrength = v, () => T($"Shakes the wheel when the game vibrates the controller. Start at 5%."));
         Text(ShowClutchUses); _refresh.Add(p => { ClutchBox.SelectedIndex = (int)p.ClutchUse; HandbrakeBox.SelectedIndex = (int)p.HandbrakeUse; ShowPushes(); });

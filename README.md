@@ -58,6 +58,7 @@ The first time you start the controller, WheelPad installs the HIDMaestro driver
 | Gas/Brake/Clutch/Handbrake curve | 1 is a straight line. Higher is gentler at first. |
 | Gas/Brake/Clutch/Handbrake skips dead zone | Raise it if the first part of the pedal does nothing in the game. Lower it if a light touch does too much. |
 | Center pull | Pulls the wheel back to the middle. Begin at 5%. |
+| Center pull full at | How far you turn before the pull reaches its strength, as a part of the way to the wheel's stop. Smaller is firmer near the middle, but the wheel may swing. |
 | Smoothness | Adds resistance, so the wheel doesn't swing past the middle. Begin at 5%. |
 | Game shaking | Shakes the wheel when the game vibrates the controller. The game's left motor gives a heavy shake and the right one a light shake. Begin at 5%. |
 | Hands-off protection, force feedback strength | Show settings on the wheel itself, and warn you about hands-off protection that is off, reversed force, or 0% strength. Change them in Pit House. |

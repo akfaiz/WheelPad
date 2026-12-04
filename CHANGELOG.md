@@ -25,6 +25,7 @@ What changed in WheelPad, newest first. It follows [Keep a Changelog](https://ke
 - The clutch pedal can push a stick gradually.
 - The handbrake can push a stick gradually too.
 - Each pedal can skip the game's dead zone.
+- Set how far you turn before the center pull is at full strength.
 - Export and import profiles.
 - A graph of the last 5 seconds of steering, gas and brake, as the game gets them.
 - A shaded controller picture, with a view of the top edge for the bumpers and triggers.

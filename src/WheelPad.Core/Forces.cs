@@ -67,6 +67,9 @@ public sealed class ForceController(IWheelForce device)
         double a = l / 255.0, b = r / 255.0, shake = a + b == 0 ? 0 : C(p.ShakeStrength) * level * Math.Max(a, b) / (a + b);
         double total = center + smooth + shake * (a + b), fit = total > 1 ? 1 / total : 1; // never above MaxForce in all
         int Part(double v) => (int)(v * fit * MaxForce);
-        return new((int)(center * 10000), Part(center), (int)(smooth * 10000), Part(smooth), Part(shake * a), Part(shake * b));
+        // The spring grows from the middle and holds its limit from CenterReach on. The device takes at most 10000 as the steepness.
+        double reach = double.IsFinite(p.CenterReach) ? Math.Clamp(p.CenterReach, 0.05, 0.6) : 0.3;
+        int steep = (int)Math.Min(10000, Math.Round(center * MaxForce / reach));
+        return new(steep, Part(center), (int)(smooth * 10000), Part(smooth), Part(shake * a), Part(shake * b));
     }
 }

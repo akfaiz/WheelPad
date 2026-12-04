@@ -161,6 +161,8 @@ static class IndonesianTexts
         ["Force feedback strength is 0% in Pit House, so you may feel nothing."] = "Kekuatan force feedback 0% di Pit House, jadi mungkin tidak terasa apa-apa.",
         ["Center pull"] = "Tarikan ke tengah",
         ["Pulls the wheel back to the middle. Start at 5%."] = "Menarik setir kembali ke tengah. Mulai dari 5%.",
+        ["Center pull full at"] = "Tarikan penuh di",
+        ["How far you turn, as a part of the way to the wheel's stop, before the pull reaches its strength. Smaller feels firmer near the middle, but the wheel may swing."] = "Seberapa jauh setir diputar, sebagai bagian dari jarak ke batas putar, sampai tarikan mencapai kekuatannya. Makin kecil makin tegas di dekat tengah, tetapi setir bisa terayun.",
         ["Smoothness"] = "Kehalusan",
         ["Adds resistance, so the wheel does not swing past the middle. Start at 5%."] = "Menambah hambatan, supaya setir tidak terayun melewati tengah. Mulai dari 5%.",
         ["Game shaking"] = "Getaran game",
