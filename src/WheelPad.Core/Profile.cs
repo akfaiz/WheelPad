@@ -46,6 +46,8 @@ public sealed class Profile
     /// <summary>How far from the middle the center pull is at full strength, as a part of the way to the wheel's stop.</summary>
     public double CenterReach { get; set; } = 0.3;
     public double ShakeStrength { get; set; }
+    /// <summary>How much of ShakeStrength the light motor gets, 0..1.</summary>
+    public double LightShake { get; set; } = 1;
     public double Smoothness { get; set; }
     public PedalSettings Gas { get; set; } = new();
     public PedalSettings Brake { get; set; } = new();
@@ -79,6 +81,7 @@ public sealed class Profile
         CenterStrength = C(CenterStrength, 0, 1, 0);
         ShakeStrength = C(ShakeStrength, 0, 1, 0);
         CenterReach = C(CenterReach, 0.05, 0.6, 0.3);
+        LightShake = C(LightShake, 0, 1, 1);
         Smoothness = C(Smoothness, 0, 1, 0);
         if (!Enum.IsDefined(ClutchUse)) ClutchUse = StickPush.None;
         if (!Enum.IsDefined(HandbrakeUse)) HandbrakeUse = StickPush.None;

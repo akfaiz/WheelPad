@@ -66,6 +66,7 @@ public partial class MainWindow : Window
         AddSlider(ForcePanel, () => T($"Center pull full at"), .05, .6, .05, "0%", p => p.CenterReach, (p, v) => p.CenterReach = v, () => T($"How far you turn, as a part of the way to the wheel's stop, before the pull reaches its strength. Smaller feels firmer near the middle, but the wheel may swing."));
         AddSlider(ForcePanel, () => T($"Smoothness"), 0, 1, .05, "0%", p => p.Smoothness, (p, v) => p.Smoothness = v, () => T($"Adds resistance, so the wheel does not swing past the middle. Start at 5%."));
         AddSlider(ForcePanel, () => T($"Game shaking"), 0, 1, .05, "0%", p => p.ShakeStrength, (p, v) => p.ShakeStrength = v, () => T($"Shakes the wheel when the game vibrates the controller. Start at 5%."));
+        AddSlider(ForcePanel, () => T($"Light shaking"), 0, 1, .05, "0%", p => p.LightShake, (p, v) => p.LightShake = v, () => T($"How much of the game shaking the light buzz gets. Lower it if the buzz feels wrong on a wheel."));
         Text(ShowClutchUses); _refresh.Add(p => { ClutchBox.SelectedIndex = (int)p.ClutchUse; HandbrakeBox.SelectedIndex = (int)p.HandbrakeUse; ShowPushes(); });
         BuildButtons();
         ShowList(_profiles.Load());

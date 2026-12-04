@@ -27,7 +27,7 @@ public class ForceTests
     {
         foreach (var (l, r) in new (byte, byte)[] { (0, 0), (255, 0), (0, 255), (255, 255), (90, 200) })
         {
-            var x = ForceController.Compute(new Profile { CenterStrength = center, ShakeStrength = shake, Smoothness = center, CenterReach = center }, l, r, 50);
+            var x = ForceController.Compute(new Profile { CenterStrength = center, ShakeStrength = shake, Smoothness = center, LightShake = shake, CenterReach = center }, l, r, 50);
             Assert.InRange(x.Total, 0, ForceController.MaxForce);
             foreach (int v in new[] { x.Spring, x.SpringLimit, x.Damper, x.DamperLimit, x.ShakeLow, x.ShakeHigh }) Assert.InRange(v, 0, 10000);
         }
@@ -88,6 +88,15 @@ public class ForceTests
         var x = ForceController.Compute(new Profile { CenterStrength = strength, CenterReach = reach }, 0, 0, 1);
         Assert.Equal(steep, x.Spring);
         Assert.Equal((int)(strength * ForceController.MaxForce), x.SpringLimit); // reach never changes how strong it gets
+    }
+
+    [Fact]
+    public void LightShakeTurnsDownOnlyTheLightMotor()
+    {
+        var p = P(0); p.LightShake = .5;
+        var right = ForceController.Compute(p, 0, 255, 1); var both = ForceController.Compute(p, 255, 255, 1);
+        Assert.Equal((0, 1500), (right.ShakeLow, right.ShakeHigh));
+        Assert.Equal((1500, 750), (both.ShakeLow, both.ShakeHigh));
     }
 
     [Fact]

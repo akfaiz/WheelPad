@@ -273,14 +273,14 @@ public class FrameAndProfileTests
     {
         var p = new Profile { SteeringRange = 0, DeadZone = 9, SteeringCurve = double.NaN, Gas = new() { Min = 1, Max = 0 } }.Sanitize();
         Assert.Equal(40, p.SteeringRange); Assert.Equal(.5, p.DeadZone); Assert.Equal(1, p.SteeringCurve); Assert.True(p.Gas.Max > p.Gas.Min);
-        var q = new Profile { CenterReach = 0, Brake = new() { DeadZone = 9 } }.Sanitize();
-        Assert.Equal((.05, .5), (q.CenterReach, q.Brake.DeadZone));
+        var q = new Profile { CenterReach = 0, LightShake = double.NaN, Brake = new() { DeadZone = 9 } }.Sanitize();
+        Assert.Equal((.05, 1d, .5), (q.CenterReach, q.LightShake, q.Brake.DeadZone));
     }
 
     [Fact]
     public void ProfilesFromBeforeKeepTheirFeel()
     {
         var p = ProfileStore.Read("""{"Name":"Old","ShakeStrength":0.5,"Gas":{"Min":0.1}}""");
-        Assert.Equal((.3, 0d), (p.CenterReach, p.Gas.DeadZone));
+        Assert.Equal((.3, 1d, 0d), (p.CenterReach, p.LightShake, p.Gas.DeadZone));
     }
 }

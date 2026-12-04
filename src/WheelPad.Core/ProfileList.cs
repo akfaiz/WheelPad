@@ -73,7 +73,7 @@ public sealed class ProfileList(ProfileStore store)
             Name = name, SteeringRange = p.SteeringRange, DeadZone = p.DeadZone, SteeringCurve = p.SteeringCurve, InvertSteering = p.InvertSteering,
             Gas = new() { Min = p.Gas.Min, Max = p.Gas.Max, Curve = p.Gas.Curve, DeadZone = p.Gas.DeadZone }, Brake = new() { Min = p.Brake.Min, Max = p.Brake.Max, Curve = p.Brake.Curve, DeadZone = p.Brake.DeadZone },
             Clutch = new() { Min = p.Clutch.Min, Max = p.Clutch.Max, Curve = p.Clutch.Curve, DeadZone = p.Clutch.DeadZone }, ClutchUse = p.ClutchUse,
-            Handbrake = new() { Min = p.Handbrake.Min, Max = p.Handbrake.Max, Curve = p.Handbrake.Curve, DeadZone = p.Handbrake.DeadZone }, HandbrakeUse = p.HandbrakeUse, Buttons = new(p.Buttons), ComboKeys = [.. p.ComboKeys], Combos = [.. p.Combos], CenterStrength = p.CenterStrength, CenterReach = p.CenterReach, ShakeStrength = p.ShakeStrength, Smoothness = p.Smoothness,
+            Handbrake = new() { Min = p.Handbrake.Min, Max = p.Handbrake.Max, Curve = p.Handbrake.Curve, DeadZone = p.Handbrake.DeadZone }, HandbrakeUse = p.HandbrakeUse, Buttons = new(p.Buttons), ComboKeys = [.. p.ComboKeys], Combos = [.. p.Combos], CenterStrength = p.CenterStrength, CenterReach = p.CenterReach, ShakeStrength = p.ShakeStrength, LightShake = p.LightShake, Smoothness = p.Smoothness,
         };
         store.Save(c); _all.Add(c);
         return c;

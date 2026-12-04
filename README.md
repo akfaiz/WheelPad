@@ -61,6 +61,7 @@ The first time you start the controller, WheelPad installs the HIDMaestro driver
 | Center pull full at | How far you turn before the pull reaches its strength, as a part of the way to the wheel's stop. Smaller is firmer near the middle, but the wheel may swing. |
 | Smoothness | Adds resistance, so the wheel doesn't swing past the middle. Begin at 5%. |
 | Game shaking | Shakes the wheel when the game vibrates the controller. The game's left motor gives a heavy shake and the right one a light shake. Begin at 5%. |
+| Light shaking | How much of Game shaking the light shake gets. Lower it if the buzz feels wrong. |
 | Hands-off protection, force feedback strength | Show settings on the wheel itself, and warn you about hands-off protection that is off, reversed force, or 0% strength. Change them in Pit House. |
 | Colors | Same as Windows, light, or dark. On the **Settings** page. |
 | Language | Same as Windows, English, or Bahasa Indonesia. On the **Settings** page. |
