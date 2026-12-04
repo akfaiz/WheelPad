@@ -11,7 +11,6 @@ What changed in WheelPad, newest first. It follows [Keep a Changelog](https://ke
 - Profiles that switch by themselves when their game is in front.
 - Wheel forces: center pull, smoothness and game shaking. They are off every time WheelPad starts.
 - Pause with Ctrl+Alt+P, which releases every input and turns forces off.
-- Stop the wheel at the chosen range.
 - Restart the controller if it stops.
 - A setup file.
 - The wheel model, with the name Windows gives it.

@@ -81,9 +81,6 @@
           <StackPanel>
             <StackPanel x:Name="SteerPanel"/>
             <CheckBox x:Name="InvertBox" Content="{w:Tr 'Reverse left and right'}" Margin="0,6,0,0" IsCheckedChanged="Invert_Changed"/>
-            <CheckBox x:Name="LimitBox" Content="{w:Tr 'Stop the wheel at this range (always off when WheelPad starts)'}" Margin="0,6,0,0" IsCheckedChanged="Limit_Changed"/>
-            <TextBlock Classes="quiet" Margin="28,0,0,0" Text="{w:Tr 'Changes the wheel\'s own turning limit. WheelPad puts the old one back when you turn this off or close it.'}"/>
-            <TextBlock x:Name="LimitText" TextWrapping="Wrap" Margin="28,4,0,0" IsVisible="False"/>
           </StackPanel>
           <StackPanel Grid.Column="2" Spacing="4"><w:CurveView x:Name="SteerCurve" Width="220" Height="220"/><TextBlock Classes="quiet" Text="{w:Tr 'Across: your wheel. Up: what the game gets. The dot is where the wheel is now.'}"/></StackPanel>
         </Grid>

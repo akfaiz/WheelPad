@@ -41,16 +41,6 @@ public class LangTests : IDisposable
         Assert.Equal("Simpan", seen);
     }
 
-    [Fact]
-    public void A_limit_message_follows_the_language()
-    {
-        var k = new LimitKeeper(new NoLimit(), Path.Combine(Directory.CreateTempSubdirectory("wp").FullName, "l.json"), _ => { });
-        k.Step(false, 0, 270); Assert.Equal("Waiting for the wheel.", k.Status);
-        Lang.Use("Indonesian", En); Assert.Equal("Menunggu setir.", k.Status);
-    }
-
-    sealed class NoLimit : IWheelLimit { public (int Limit, int Game)? Get() => null; public bool Set(int limit, int game) => false; }
-
     // ---- every text in the code ----
     static string Src([CallerFilePath] string here = "") => Path.GetFullPath(Path.Combine(Path.GetDirectoryName(here)!, "..", "..", "src"));
     static IEnumerable<string> Read(string kind) => Directory.GetFiles(Src(), kind, SearchOption.AllDirectories).Where(f => !Regex.IsMatch(f, @"[\\/](bin|obj)[\\/]")).Select(File.ReadAllText);

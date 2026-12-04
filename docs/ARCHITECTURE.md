@@ -35,8 +35,8 @@ There are two programs because making a fake controller needs administrator righ
 
 | Project | What it does | Uses |
 |---|---|---|
-| `WheelPad.Core` | The rules: mapping, profiles, force limits, turning limit, controller start and stop | Nothing else here |
-| `WheelPad.Moza` | Reads the wheel, moves the motor, changes the turning limit | Core, Moza SDK, DirectInput |
+| `WheelPad.Core` | The rules: mapping, profiles, force limits, controller start and stop | Nothing else here |
+| `WheelPad.Moza` | Reads the wheel and its motor settings, moves the motor | Core, Moza SDK, DirectInput |
 | `WheelPad.PadHost` | Makes the fake controller and watches it | Core, HIDMaestro |
 | `WheelPad.App` | The window | Core, Moza, Avalonia |
 
@@ -46,7 +46,6 @@ Core has no window, wheel or driver code, so tests can run without hardware. Oth
 |---|---|---|
 | `IWheelInput` | `MozaWheelInput` | `SimWheel` |
 | `IWheelForce` | `DirectInputForce` | `NoForce` |
-| `IWheelLimit` | `MozaSettings` | `SimLimit` |
 | `IPadLink` | `PadClient` | None. `--sim` uses the real one |
 
 The window uses code-behind. There are no view models. Rules that don't need the window are in Core:
@@ -124,9 +123,7 @@ The host sends back 2 bytes: left motor, right motor.
 - All forces together stay within 30% of what the motor accepts (`ForceController.MaxForce`).
 - Forces grow slowly for 1 second after they are turned on.
 - Each force is set to end 0.6 seconds after it was last sent, in case the app freezes. Don't rely on this: see [Stay safe](../README.md#stay-safe).
-- The wheel's old turning limit is saved to a file before it changes. After a crash, the next start puts it back once the wheel is connected and near enough to the middle.
-- A new turning limit is set only while the wheel is near the middle.
-- If someone changed the limit in another program, such as Pit House, WheelPad keeps their value.
+- WheelPad never changes the wheel's turning limit. The Moza SDK takes a new limit only together with the same game angle, and then reports the angle on the wrong scale, because the raw axis keeps the old one. The game got far too little steering.
 - Only HIDMaestro's user-mode driver (`Umdf2`) is used, never the usbip-win2 kernel driver.
 
 ## Threads in the app
@@ -135,11 +132,11 @@ The host sends back 2 bytes: left motor, right motor.
 |---|---|
 | Engine | Wheel reading, mapping and sending |
 | Window | The window, vibration from the pipe, forces (every 50 ms), and switching profiles for games (every 2 seconds) |
-| Background | The turning limit, the wheel's motor settings and the wheel model, because the wheel can be slow to answer |
+| Background | The wheel's motor settings and the wheel model, because the wheel can be slow to answer |
 
 - The engine reads the current profile at any time. Replace `Profile.Buttons` with a new dictionary, and `Profile.ComboKeys` and `Profile.Combos` with new lists. Never change them in place.
 - Call `DirectInputForce` and `PadSession` from the window's thread only.
-- Never call `LimitKeeper.Step` on the window's thread. It can block.
+- Never call `MozaSettings` on the window's thread. It can block.
 
 ## Saved files
 
@@ -147,10 +144,9 @@ The host sends back 2 bytes: left motor, right motor.
 |---|---|
 | `%APPDATA%\WheelPad\profiles` | One JSON file per profile |
 | `%APPDATA%\WheelPad\settings.json` | App settings: colors and language |
-| `%LOCALAPPDATA%\WheelPad\wheel-limit.json` | The wheel's old turning limit. Only there while a limit needs to be put back |
 | `%LOCALAPPDATA%\WheelPad\logs` | `guard.log` and `host.log` |
 
-Profiles, settings and the turning limit are written to a temporary file first, then swapped in. A crash should not leave half a file.
+Profiles and settings are written to a temporary file first, then swapped in. A crash should not leave half a file.
 
 ## Tests
 

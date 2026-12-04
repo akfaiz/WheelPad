@@ -4,10 +4,11 @@ using static mozaAPI.mozaAPI;
 namespace WheelPad;
 
 /// <summary>
-/// The only Moza settings WheelPad uses: it reads hands-off protection, reversed force and force strength, and reads and sets the turning limit.
+/// The only Moza settings WheelPad uses. It only reads them: hands-off protection, reversed force and force strength.
+/// It never changes the turning limit: after that, the SDK reported the angle on the wrong scale.
 /// Needs MozaWheelInput to have started the SDK. Calls can block.
 /// </summary>
-public sealed class MozaSettings : IWheelLimit
+public static class MozaSettings
 {
     delegate int Reader(ref ERRORCODE err);
 
@@ -18,23 +19,5 @@ public sealed class MozaSettings : IWheelLimit
     {
         try { var err = ERRORCODE.NORMAL; int v = get(ref err); return err == ERRORCODE.NORMAL ? v : -1; }
         catch (Exception) { return -1; } // the SDK can throw its own errors
-    }
-
-    public (int Limit, int Game)? Get()
-    {
-        try
-        {
-            var err = ERRORCODE.NORMAL;
-            var v = getMotorLimitAngle(ref err);
-            return err != ERRORCODE.NORMAL || v is null ? null : (v.Item1, v.Item2);
-        }
-        catch (Exception) { return null; }
-    }
-
-    public bool Set(int limit, int game)
-    {
-        if (limit is < LimitKeeper.Min or > LimitKeeper.Max || game < LimitKeeper.Min || game > limit) return false;
-        try { return setMotorLimitAngle(limit, game) == ERRORCODE.NORMAL; }
-        catch (Exception) { return false; }
     }
 }

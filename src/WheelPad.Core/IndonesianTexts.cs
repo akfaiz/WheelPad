@@ -108,8 +108,6 @@ static class IndonesianTexts
         ["Curve"] = "Kurva",
         ["1 is a straight line. Higher is calmer near the center."] = "1 berarti garis lurus. Makin tinggi makin tenang di dekat tengah.",
         ["Reverse left and right"] = "Balik kiri dan kanan",
-        ["Stop the wheel at this range (always off when WheelPad starts)"] = "Batasi putaran setir sejauh ini (selalu mati saat WheelPad dibuka)",
-        ["Changes the wheel's own turning limit. WheelPad puts the old one back when you turn this off or close it."] = "Mengubah batas putar milik setir. WheelPad mengembalikan batas lama saat ini dimatikan atau WheelPad ditutup.",
         ["Across: your wheel. Up: what the game gets. The dot is where the wheel is now."] = "Mendatar: setir Anda. Tegak: yang diterima game. Titik adalah posisi setir sekarang.",
 
         // ---- pedals ----
@@ -179,20 +177,6 @@ static class IndonesianTexts
         ["Ctrl+Alt+P pauses and resumes, even while a game is in front."] = "Ctrl+Alt+P menjeda dan melanjutkan, juga saat game ada di depan.",
         ["Releases every input and turns forces off."] = "Melepas semua input dan mematikan force feedback.",
         ["Releases every input and turns forces off. The keys also work while a game is in front."] = "Melepas semua input dan mematikan force feedback. Tombol keyboard juga berfungsi saat game ada di depan.",
-
-        // ---- turning limit ----
-        ["This changes a setting on your wheel: how far it can turn.\n\nWheelPad puts the old setting back when you turn this off or close WheelPad. If WheelPad crashes, it does that the next time it starts.\n\nHold the wheel near the middle. Continue?"] = "Ini mengubah pengaturan di setir Anda: seberapa jauh setir bisa diputar.\n\nWheelPad mengembalikan pengaturan lama saat ini dimatikan atau WheelPad ditutup. Jika WheelPad berhenti mendadak, pengaturan itu dikembalikan saat WheelPad dibuka lagi.\n\nTahan setir di dekat tengah. Lanjutkan?",
-        ["Waiting for the wheel."] = "Menunggu setir.",
-        ["The wheel stops at {0}° on each side."] = "Setir berhenti di {0}° di tiap sisi.",
-        ["Hold the wheel near the middle to change its limit."] = "Tahan setir di dekat tengah untuk mengubah batasnya.",
-        ["Turn the wheel to the middle to put its old limit back."] = "Putar setir ke tengah untuk mengembalikan batas lamanya.",
-        ["The wheel did not tell its limit, so nothing was changed. Check that Pit House is open."] = "Setir tidak memberi tahu batasnya, jadi tidak ada yang diubah. Pastikan Pit House terbuka.",
-        ["The wheel's limit ({0}°) could not be put back later, so nothing was changed."] = "Batas setir ({0}°) nanti tidak bisa dikembalikan, jadi tidak ada yang diubah.",
-        ["The old limit could not be saved, so nothing was changed."] = "Batas lama tidak bisa disimpan, jadi tidak ada yang diubah.",
-        ["The wheel did not accept the limit. Check that Pit House is open."] = "Setir tidak menerima batas itu. Pastikan Pit House terbuka.",
-        ["The old wheel limit ({0}°) could not be put back. WheelPad will try again when it next starts, or set it in Pit House."] = "Batas lama setir ({0}°) tidak bisa dikembalikan. WheelPad akan mencoba lagi saat dibuka berikutnya, atau atur di Pit House.",
-        ["The saved wheel limit could not be read. Check the limit in Pit House."] = "Batas setir yang disimpan tidak bisa dibaca. Periksa batasnya di Pit House.",
-        ["The saved wheel limit is not valid. Check the limit in Pit House."] = "Batas setir yang disimpan tidak valid. Periksa batasnya di Pit House.",
 
         // ---- controller ----
         ["Controller stopped."] = "Kontroler dimatikan.",

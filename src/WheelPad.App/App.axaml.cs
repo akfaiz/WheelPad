@@ -41,14 +41,6 @@ sealed class SimWheel : IWheelInput
 
 sealed class NoForce : IWheelForce { public void Apply(ForceSet f) { } public void StopAll() { } public void Dispose() { } }
 
-/// <summary>Pretend turning limit, kept in memory (--sim).</summary>
-sealed class SimLimit : IWheelLimit
-{
-    (int, int) _v = (900, 900);
-    public (int Limit, int Game)? Get() => _v;
-    public bool Set(int limit, int game) { _v = (limit, game); return true; }
-}
-
 sealed class BrokenWheel(Func<string> why) : IWheelInput
 {
     public WheelState Read() => new() { Status = why() };

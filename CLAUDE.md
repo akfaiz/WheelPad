@@ -10,7 +10,7 @@ Build, folders, commit types, changelog and release steps: @CONTRIBUTING.md
 - Tests only: `dotnet test tests/WheelPad.Core.Tests --nologo`. One test: add `--filter "FullyQualifiedName~MapperTests"`. Test classes have no namespace.
 - Tests cover `WheelPad.Core` only. The window, PadHost, pipe connection and Moza classes have none.
 - `dist\WheelPad.exe --sim --shot <png>` saves a picture of the window and closes.
-- `--sim` fakes only the wheel, motor and turning limit. It uses the real profiles and settings in `%APPDATA%\WheelPad`, and Start controller (or `--start`) runs the real PadHost.
+- `--sim` fakes only the wheel and motor. It uses the real profiles and settings in `%APPDATA%\WheelPad`, and Start controller (or `--start`) runs the real PadHost.
 
 ## Ask first
 
@@ -28,7 +28,7 @@ Ask the user before each run of PadHost, `--start`, the app without `--sim`, or 
 
 - Forces are off at every start. All forces together stay within `ForceController.MaxForce` (30%). Each force must end by itself if the app freezes.
 - Use DirectInput for motor forces. The Moza SDK's force calls work only while our window is in front.
-- `LimitKeeper` saves the old turning limit to a file before changing it, and never applies a new limit to a turned wheel.
+- Never change the wheel's turning limit through the Moza SDK. After that, the SDK reports the angle on the wrong scale.
 - Use `HMBackend.Umdf2` only. Never use the usbip-win2 kernel driver.
 - The host releases everything after 200 ms without a frame (`Host.StaleMs`). The guard kills a host that is silent for 500 ms (`Guard.HangMs`).
 - Any line the host prints to stdout counts as a heartbeat. Print nothing else there. Use `Log`.
@@ -38,7 +38,7 @@ Ask the user before each run of PadHost, `--start`, the app without `--sim`, or 
 
 - The engine has its own thread. Replace `Profile.Buttons` with a new dictionary, and `Profile.ComboKeys` and `Profile.Combos` with new lists, instead of changing them in place.
 - Call `DirectInputForce` from one thread only. Forces run on the window's thread.
-- `LimitKeeper` calls can block. Never call them on the window's thread.
+- `MozaSettings` calls can block. Never call them on the window's thread.
 
 ## Change together
 

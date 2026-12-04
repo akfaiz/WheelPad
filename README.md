@@ -56,7 +56,6 @@ The first time you start the controller, WheelPad installs the HIDMaestro driver
 | Gas/Brake/Clutch/Handbrake starts at | Travel to ignore at the top. |
 | Gas/Brake/Clutch/Handbrake full at | Travel that counts as fully pressed. |
 | Gas/Brake/Clutch/Handbrake curve | 1 is a straight line. Higher is gentler at first. |
-| Stop the wheel at this range | Makes the wheel stop turning at your range. It changes a setting on the wheel, and is always off when WheelPad starts. |
 | Center pull | Pulls the wheel back to the middle. Begin at 5%. |
 | Smoothness | Adds resistance, so the wheel doesn't swing past the middle. Begin at 5%. |
 | Game shaking | Shakes the wheel when the game vibrates the controller. The game's left motor gives a heavy shake and the right one a light shake. Begin at 5%. |
@@ -80,8 +79,6 @@ Gas is the right trigger and brake is the left trigger.
 **The picture of the controller** shows what the game gets. The top part is the controller's top edge, with the bumpers and the triggers behind them. Below it is the face. Orange parts are active now. Parts with a dashed edge are not set.
 
 **Pause:** press **Ctrl+Alt+P**, even while a game is in front. Every input is released and forces turn off. Press it again to resume. Forces stay off until you turn them on. If you resume while pressing the gas, the car speeds up.
-
-**Stop the wheel at this range:** hold the wheel near the middle when you turn it on. WheelPad puts the old limit back when you turn it off or close WheelPad. After a crash, it does that the next time it starts with the wheel near the middle. You can also set the limit in Pit House.
 
 **Profiles are saved in** `%APPDATA%\WheelPad\profiles`.
 
@@ -107,7 +104,6 @@ WheelPad doesn't try to get around anti-cheat. If a game blocks fake controllers
 | Controller did not start | Click **Start controller** again and choose **Yes**. Look in `%LOCALAPPDATA%\WheelPad\logs`. |
 | The game sees two controllers | Unplug other controllers and turn off Steam Input. |
 | Gas or a button stays pressed | Click **Start controller** again. This clears a leftover controller. |
-| The wheel still stops early after a crash | Open WheelPad and hold the wheel near the middle, or set the limit in Pit House. |
 | Forces turned off with a message | Close other wheel games, then turn forces on again. |
 
 ## What it adds to your PC
@@ -118,7 +114,7 @@ WheelPad doesn't try to get around anti-cheat. If a game blocks fake controllers
 
 **Do these in order:**
 
-1. Turn off **Stop the wheel at this range**, then close WheelPad.
+1. Close WheelPad.
 2. Open `C:\Program Files\WheelPad\HIDMaestro`.
 3. Right-click `HIDMaestroUninstall.exe` and choose **Run as administrator**. It removes the driver, certificate and key. Other apps that use HIDMaestro will lose it too.
 4. Remove **WheelPad** in Windows **Settings > Apps**.

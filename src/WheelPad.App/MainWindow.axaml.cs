@@ -21,7 +21,6 @@ public partial class MainWindow : Window
     readonly PadClient _pad = new();
     readonly PadSession _session;
     readonly IWheelForce _motor;
-    readonly LimitKeeper _limit;
     readonly bool _realWheel, _brokenWheel;
     readonly ForceController _force;
     readonly Stopwatch _clock = Stopwatch.StartNew();
@@ -51,9 +50,6 @@ public partial class MainWindow : Window
         _motor = wheel is MozaWheelInput ? new DirectInputForce(_hwnd) : new NoForce();
         _force = new ForceController(_motor);
         _realWheel = wheel is MozaWheelInput; _brokenWheel = wheel is BrokenWheel;
-        _limit = new LimitKeeper(_realWheel ? new MozaSettings() : new SimLimit(), _realWheel
-            ? Path.Combine(Path.GetDirectoryName(PadClient.LogDir)!, "wheel-limit.json")
-            : Path.Combine(Path.GetTempPath(), "wheelpad-sim-" + Environment.ProcessId, "wheel-limit.json"));
         ShowSettings();
 
         AddSlider(SteerPanel, () => T($"Range"), 90, 900, 10, "0°", p => p.SteeringRange, (p, v) => p.SteeringRange = v, () => T($"How far you turn the wheel for full steering, from one end to the other. Smaller is faster."));
@@ -79,7 +75,7 @@ public partial class MainWindow : Window
         _engine.Start();
         _ui.Tick += (_, _) => UpdateLive(); _ui.Start();
         _autoTimer.Tick += (_, _) => AutoSwitch(); _autoTimer.Start();
-        _limitTimer.Tick += (_, _) => { LimitTick(); ModelTick(); }; if (shot is null) _limitTimer.Start();
+        _wheelTimer.Tick += (_, _) => { HandsTick(); ModelTick(); }; if (shot is null) _wheelTimer.Start();
         Win32Properties.AddWndProcHookCallback(this, (nint h, uint msg, nint w, nint l, ref bool handled) => { if (msg == 0x0312 && w == PauseKeyId) { handled = true; TogglePause(); } return 0; });
         _pauseKeys = RegisterHotKey(_hwnd, PauseKeyId, 0x4000 | 0x0002 | 0x0001, 'P'); // false if another program uses the keys
         Text(ShowPauseKeys); Text(ShowHands);
@@ -95,7 +91,7 @@ public partial class MainWindow : Window
             var r = Ask.OrCancel(_hwnd, T($"Not saved: {_profiles.UnsavedNames}.\n\nSave before closing?"));
             e.Cancel = r is not (Answer.Yes or Answer.No) || (r == Answer.Yes && !SaveAll()); // stay open if saving failed
         };
-        Closed += (_, _) => { _session.Cancel(); _ui.Stop(); _autoTimer.Stop(); _limitTimer.Stop(); _force.Disable(); RestoreLimitNow(); _motor.Dispose(); _engine.Dispose(); _pad.Dispose(); };
+        Closed += (_, _) => { _session.Cancel(); _ui.Stop(); _autoTimer.Stop(); _wheelTimer.Stop(); _force.Disable(); _motor.Dispose(); _engine.Dispose(); _pad.Dispose(); };
         if (start) Opened += async (_, _) => await StartAsync();
         if (shot is not null) Opened += async (_, _) => { await Task.Delay(start ? 15000 : 1500); Shot(shot); Close(); };
     }
@@ -365,7 +361,7 @@ public partial class MainWindow : Window
         _settings.Language = s == LanguageEnglish ? "English" : s == LanguageIndonesian ? "Indonesian" : "System";
         Use(_settings.Language);
         foreach (var show in _texts) show();
-        RefreshButtons(); UpdateLive(); ShowLimit();
+        RefreshButtons(); UpdateLive();
         Message.Text = WithUnsaved("");
         Try(() => _settings.Save(AppSettings.DefaultFile));
     }
@@ -546,57 +542,24 @@ public partial class MainWindow : Window
     }
 
     // ---- wheel settings ----
-    readonly DispatcherTimer _limitTimer = new() { Interval = TimeSpan.FromMilliseconds(300) };
+    readonly DispatcherTimer _wheelTimer = new() { Interval = TimeSpan.FromMilliseconds(300) };
     MotorCheck _motorCheck = MotorCheck.Unknown;
-    bool _limitBusy, _limitOn; // _limitOn only after the user answers Yes
-    double _handsNext, _rangeSince;
-    int _rangeSeen;
+    bool _handsBusy;
+    double _handsNext;
 
-    bool _limitAsking;
-
-    void Limit_Changed(object s, RoutedEventArgs e)
+    // Wheel settings can be slow, so they are never read on the window's thread.
+    async void HandsTick()
     {
-        if (LimitBox.IsChecked != true) { _limitOn = false; return; }
-        if (_limitAsking) return;
-        _limitAsking = true;
-        Dispatcher.UIThread.Post(AskLimit);
-    }
-
-    void AskLimit()
-    {
-        try
-        {
-            bool yes = Ask.Careful(_hwnd, T($"This changes a setting on your wheel: how far it can turn.\n\nWheelPad puts the old setting back when you turn this off or close WheelPad. If WheelPad crashes, it does that the next time it starts.\n\nHold the wheel near the middle. Continue?"));
-            if (yes && LimitBox.IsChecked == true) { _limit.Reset(); _rangeSeen = 0; _limitOn = true; }
-            else LimitBox.IsChecked = false;
-        }
-        finally { _limitAsking = false; }
-    }
-
-    // Wheel settings can be slow, so they are never read or changed on the window's thread.
-    async void LimitTick()
-    {
-        if (_limitBusy) return;
+        if (_handsBusy) return;
         double now = _clock.Elapsed.TotalMilliseconds;
-        var w = _engine.Snapshot().Wheel;
-        int range = (int)Math.Round(_cur.SteeringRange);
-        if (range != _rangeSeen) { _rangeSeen = range; _rangeSince = now; }
-        bool on = _limitOn, settled = now - _rangeSince > 1000; // not while the slider moves
-        bool readHands = _realWheel && w.Connected && now >= _handsNext;
-        if (!readHands && !(on && settled) && !(!on && _limit.Pending)) { ShowLimit(); return; }
-        _limitBusy = true;
+        if (!_realWheel || !_engine.Snapshot().Wheel.Connected || now < _handsNext) return;
+        _handsBusy = true;
         try
         {
-            var check = await Task.Run(() =>
-            {
-                if (on && settled) _limit.Step(w.Connected, w.Angle, range);
-                else if (!on) _limit.Step(w.Connected, w.Angle, null);
-                return readHands ? MozaSettings.Check() : null;
-            });
-            if (check is not null) { _motorCheck = check; _handsNext = now + (check.HandsOff is null ? 3000 : 10000); ShowHands(); }
+            var check = await Task.Run(MozaSettings.Check);
+            _motorCheck = check; _handsNext = now + (check.HandsOff is null ? 3000 : 10000); ShowHands();
         }
-        finally { _limitBusy = false; }
-        ShowLimit();
+        finally { _handsBusy = false; }
     }
 
     void ShowHands()
@@ -604,21 +567,6 @@ public partial class MainWindow : Window
         string hands = _motorCheck.HandsOff switch { true => T($"Hands-off protection: on"), false => T($"Hands-off protection: OFF. Turn it on in Pit House before using forces."), _ => T($"Hands-off protection: unknown") };
         string strength = _motorCheck.Strength is { } s ? T($"Force feedback strength in Pit House: {s}%") : T($"Force feedback strength in Pit House: unknown");
         HandsText.Text = string.Join("\n", [hands, strength, .. (_motorCheck with { HandsOff = true }).Warnings()]); // the first line already tells about hands-off
-    }
-
-    void ShowLimit()
-    {
-        if (_limit.Error is not null && _limitOn) { _limitOn = false; LimitBox.IsChecked = false; }
-        string t = _limit.Error ?? _limit.Status;
-        LimitText.Text = t; LimitText.IsVisible = t.Length > 0;
-    }
-
-    void RestoreLimitNow()
-    {
-        if (!_limit.Pending) return;
-        var w = _engine.Snapshot().Wheel;
-        // If this is too slow, the saved file lets the next start put it back.
-        Task.Run(() => _limit.Step(w.Connected, w.Angle, null)).Wait(3000);
     }
 
     // ---- wheel model ----
