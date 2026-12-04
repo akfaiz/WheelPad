@@ -59,6 +59,7 @@ public partial class MainWindow : Window
         {
             AddSlider(panel, () => pedal switch { 0 => T($"Gas starts at"), 1 => T($"Brake starts at"), 2 => T($"Clutch starts at"), _ => T($"Handbrake starts at") }, 0, .4, .01, "0%", p => get(p).Min, (p, v) => get(p).Min = v, () => T($"Pedal travel ignored at the top."));
             AddSlider(panel, () => pedal switch { 0 => T($"Gas full at"), 1 => T($"Brake full at"), 2 => T($"Clutch full at"), _ => T($"Handbrake full at") }, .5, 1, .01, "0%", p => get(p).Max, (p, v) => get(p).Max = v, () => T($"Pedal travel that counts as fully pressed."));
+            AddSlider(panel, () => pedal switch { 0 => T($"Gas skips dead zone"), 1 => T($"Brake skips dead zone"), 2 => T($"Clutch skips dead zone"), _ => T($"Handbrake skips dead zone") }, 0, .4, .01, "0%", p => get(p).DeadZone, (p, v) => get(p).DeadZone = v, () => T($"Raise this if the first part of the pedal does nothing in the game. Lower it if a light touch does too much."));
             AddSlider(panel, () => pedal switch { 0 => T($"Gas curve"), 1 => T($"Brake curve"), 2 => T($"Clutch curve"), _ => T($"Handbrake curve") }, .5, 2.5, .1, "0.0", p => get(p).Curve, (p, v) => get(p).Curve = v, () => T($"1 is a straight line. Higher is gentler at first."));
         }
         AddSlider(ForcePanel, () => T($"Center pull"), 0, 1, .05, "0%", p => p.CenterStrength, (p, v) => p.CenterStrength = v, () => T($"Pulls the wheel back to the middle. Start at 5%."));
@@ -105,7 +106,7 @@ public partial class MainWindow : Window
         var g = new Grid { Margin = new(0, 2, 0, 8), RowDefinitions = new("Auto,Auto"), ColumnDefinitions = new("150,*,Auto") };
         var s = new Slider { Minimum = min, Maximum = max, TickFrequency = step, IsSnapToTickEnabled = true, SmallChange = step, LargeChange = step * 5, VerticalAlignment = VerticalAlignment.Center };
         var v = new TextBlock { Classes = { "v" } };
-        TextBlock label = new() { VerticalAlignment = VerticalAlignment.Center }, help = new() { Classes = { "quiet" } };
+        TextBlock label = new() { VerticalAlignment = VerticalAlignment.Center, TextWrapping = TextWrapping.Wrap, Margin = new(0, 0, 8, 0) }, help = new() { Classes = { "quiet" } };
         Grid.SetColumn(s, 1); Grid.SetColumn(v, 2); Grid.SetColumn(help, 1); Grid.SetRow(help, 1); Grid.SetColumnSpan(help, 2);
         g.Children.Add(label); g.Children.Add(s); g.Children.Add(v); g.Children.Add(help);
         Text(() => { label.Text = name(); help.Text = tip(); AutomationProperties.SetName(s, label.Text); AutomationProperties.SetHelpText(s, help.Text); });
@@ -641,9 +642,9 @@ public partial class MainWindow : Window
                 PedalSettings gas = _cur.Gas, brake = _cur.Brake, clutch = _cur.Clutch, hand = _cur.Handbrake;
                 GasCurve.Show(x => Mapper.Pedal(x, gas) / 255.0, 0, w.Gas); BrakeCurve.Show(x => Mapper.Pedal(x, brake) / 255.0, 0, w.Brake);
                 bool clutchOn = _cur.ClutchUse != StickPush.None;
-                ClutchCurve.Show(x => clutchOn ? Mapper.Travel(x, clutch) : 0, 0, w.Clutch);
+                ClutchCurve.Show(x => clutchOn ? Mapper.Output(x, clutch) : 0, 0, w.Clutch);
                 bool handOn = _cur.HandbrakeUse != StickPush.None;
-                HandbrakeCurve.Show(x => handOn ? Mapper.Travel(x, hand) : 0, 0, w.Handbrake);
+                HandbrakeCurve.Show(x => handOn ? Mapper.Output(x, hand) : 0, 0, w.Handbrake);
                 break;
             case 3:
                 VibText.Text = _vibL + _vibR == 0 ? T($"Game vibration: none") : T($"Game vibration: {_vibL / 255.0:0%} heavy, {_vibR / 255.0:0%} light");

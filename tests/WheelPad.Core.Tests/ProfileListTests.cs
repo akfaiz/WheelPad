@@ -152,9 +152,9 @@ public class ProfileListTests
     {
         var l = Make("A"); var a = Get(l, "A");
         a.Game = "game"; a.SteeringRange = 300; a.DeadZone = .1; a.SteeringCurve = 2; a.InvertSteering = true; a.CenterStrength = .1; a.ShakeStrength = .2; a.Smoothness = .3;
-        a.Gas = new() { Min = .1, Max = .8, Curve = 2 }; a.Brake = new() { Min = .2, Max = .7, Curve = 1.5 }; a.Buttons = new() { [PadButton.Y] = 12 };
-        a.Clutch = new() { Min = .3, Max = .6, Curve = 2.5 }; a.ClutchUse = StickPush.LeftStickDown;
-        a.Handbrake = new() { Min = .1, Max = .9, Curve = .5 }; a.HandbrakeUse = StickPush.RightStickUp;
+        a.Gas = new() { Min = .1, Max = .8, Curve = 2, DeadZone = .1 }; a.Brake = new() { Min = .2, Max = .7, Curve = 1.5, DeadZone = .2 }; a.Buttons = new() { [PadButton.Y] = 12 };
+        a.Clutch = new() { Min = .3, Max = .6, Curve = 2.5, DeadZone = .15 }; a.ClutchUse = StickPush.LeftStickDown;
+        a.Handbrake = new() { Min = .1, Max = .9, Curve = .5, DeadZone = .25 }; a.HandbrakeUse = StickPush.RightStickUp;
         a.ComboKeys = [1]; a.Combos = [new(1, 2, PadButton.LookUp)];
         var c = l.Copy(a);
         Assert.Equal("", c.Game);

@@ -32,6 +32,20 @@ public class MapperTests
     [Theory] [InlineData(0, 0)] [InlineData(0.01, 0)] [InlineData(.5, 128)] [InlineData(1, 255)] [InlineData(double.NaN, 0)]
     public void Pedals(double v, int want) => Assert.InRange(Mapper.Pedal(v, new PedalSettings()), want - 1, want + 1);
 
+    [Theory] [InlineData(0, 0)] [InlineData(0.02, 0)] [InlineData(0.5, 159)] [InlineData(1, 255)] [InlineData(double.NaN, 0)]
+    public void PedalSkipsTheGameDeadZone(double v, int want) => Assert.InRange(Mapper.Pedal(v, new PedalSettings { DeadZone = .24 }), want - 1, want + 1);
+
+    [Theory] [InlineData(0, 1)] [InlineData(.4, 1)] [InlineData(.24, 2.5)] [InlineData(.24, .5)]
+    public void PedalNeverReversesAndFullStaysFull(double dz, double curve)
+    {
+        var s = new PedalSettings { DeadZone = dz, Curve = curve }; double prev = 0;
+        for (double v = 0; v <= 1; v += 0.001) { double o = Mapper.Output(v, s); Assert.InRange(o, prev, 1); prev = o; }
+        Assert.Equal(1, Mapper.Output(1, s), 9);
+    }
+
+    [Fact] public void ALightTouchGetsPastTheGameDeadZone() => Assert.True(Mapper.Output(.05, new PedalSettings { DeadZone = .2 }) > .2);
+    [Fact] public void HandbrakePushSkipsItsDeadZone() => Assert.True(Mapper.Map(new WheelState { Connected = true, Handbrake = .05 }, new Profile { HandbrakeUse = StickPush.RightStickUp, Handbrake = new() { DeadZone = .24 } }).Ry > 7849);
+
     [Fact]
     public void DisconnectedReleasesEverything()
     {
@@ -259,5 +273,14 @@ public class FrameAndProfileTests
     {
         var p = new Profile { SteeringRange = 0, DeadZone = 9, SteeringCurve = double.NaN, Gas = new() { Min = 1, Max = 0 } }.Sanitize();
         Assert.Equal(40, p.SteeringRange); Assert.Equal(.5, p.DeadZone); Assert.Equal(1, p.SteeringCurve); Assert.True(p.Gas.Max > p.Gas.Min);
+        var q = new Profile { Brake = new() { DeadZone = 9 } }.Sanitize();
+        Assert.Equal(.5, q.Brake.DeadZone);
+    }
+
+    [Fact]
+    public void ProfilesFromBeforeKeepTheirFeel()
+    {
+        var p = ProfileStore.Read("""{"Name":"Old","ShakeStrength":0.5,"Gas":{"Min":0.1}}""");
+        Assert.Equal(0, p.Gas.DeadZone);
     }
 }

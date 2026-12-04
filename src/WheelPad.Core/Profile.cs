@@ -28,6 +28,8 @@ public sealed class PedalSettings
     public double Min { get; set; } = 0.02;
     public double Max { get; set; } = 0.98;
     public double Curve { get; set; } = 1;
+    /// <summary>Where the output starts once pressed, 0..0.5, to get past the game's own dead zone.</summary>
+    public double DeadZone { get; set; }
 }
 
 public sealed class Profile
@@ -87,6 +89,7 @@ public sealed class Profile
             p.Min = C(p.Min, 0, 0.9, 0.02);
             p.Max = C(p.Max, p.Min + 0.05, 1, 0.98);
             p.Curve = C(p.Curve, 0.3, 3, 1);
+            p.DeadZone = C(p.DeadZone, 0, 0.5, 0);
         }
         return this;
     }

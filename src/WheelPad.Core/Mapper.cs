@@ -12,7 +12,7 @@ public static class Mapper
         uint held = Held(w, p);
         var (rx, ry) = Stick(held, PadButton.LookLeft, PadButton.LookRight, PadButton.LookUp, PadButton.LookDown);
         var (wx, wy) = Stick(held, PadButton.WalkLeft, PadButton.WalkRight, PadButton.WalkUp, PadButton.WalkDown);
-        double clutch = Travel(w.Clutch, p.Clutch), hand = Travel(w.Handbrake, p.Handbrake);
+        double clutch = Output(w.Clutch, p.Clutch), hand = Output(w.Handbrake, p.Handbrake);
         // In each direction the strongest push wins, so two pushes never go past full.
         int Toward(StickPush d) => (int)Math.Round(Math.Max(p.ClutchUse == d ? clutch : 0, p.HandbrakeUse == d ? hand : 0) * 32767);
         int ly = Math.Max(wy, Toward(StickPush.LeftStickUp)) - Math.Max(-wy, Toward(StickPush.LeftStickDown));
@@ -66,13 +66,23 @@ public static class Mapper
         if (p.InvertSteering) x = -x;
         double m = Math.Abs(x);
         if (m == 0) return 0;
-        double boost = p.DeadZone * Math.Min(1, m / CenterRamp);
-        double y = boost + (1 - boost) * Math.Pow(m, p.SteeringCurve);
-        return (short)Math.Round(Math.Sign(x) * Math.Min(1, y) * 32767);
+        double y = Skip(Math.Pow(m, p.SteeringCurve), m, p.DeadZone);
+        return (short)Math.Round(Math.Sign(x) * y * 32767);
     }
 
-    public static byte Pedal(double v, PedalSettings s) => (byte)Math.Round(Travel(v, s) * 255);
+    /// <summary>Starts y past the game's dead zone. The boost fades in with the travel m, so noise does not jump.</summary>
+    static double Skip(double y, double m, double deadZone)
+    {
+        double boost = deadZone * Math.Min(1, m / CenterRamp);
+        return Math.Min(1, boost + (1 - boost) * y);
+    }
 
-    /// <summary>How far the pedal counts as pressed, 0..1.</summary>
-    public static double Travel(double v, PedalSettings s) => double.IsFinite(v) ? Math.Pow(Math.Clamp((v - s.Min) / (s.Max - s.Min), 0, 1), s.Curve) : 0;
+    public static byte Pedal(double v, PedalSettings s) => (byte)Math.Round(Output(v, s) * 255);
+
+    /// <summary>What the game gets for this pedal, 0..1. Nothing at all until it is past its start.</summary>
+    public static double Output(double v, PedalSettings s)
+    {
+        double m = double.IsFinite(v) ? Math.Clamp((v - s.Min) / (s.Max - s.Min), 0, 1) : 0;
+        return m == 0 ? 0 : Skip(Math.Pow(m, s.Curve), m, s.DeadZone);
+    }
 }
