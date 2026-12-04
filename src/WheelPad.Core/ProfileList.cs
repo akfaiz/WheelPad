@@ -79,6 +79,22 @@ public sealed class ProfileList(ProfileStore store)
         return c;
     }
 
+    /// <summary>
+    /// Adds a profile from a file's text and saves it. A name in use gets a number. A game in use is left out, so one game never has two profiles.
+    /// Throws JsonException if the text is not a profile. Owner is the profile that already has the game.
+    /// </summary>
+    public (Profile Profile, Profile? Owner) Import(string json)
+    {
+        var p = ProfileStore.Read(json);
+        string name = p.Name.Trim(); p.Name = name;
+        for (int i = 2; NameTaken(p.Name, null); i++) p.Name = $"{name} ({i})";
+        p.Game = p.Game.Trim(); if (p.Game.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)) p.Game = p.Game[..^4];
+        var owner = p.Game.Length > 0 ? ForGame(p.Game) : null;
+        if (owner is not null) p.Game = "";
+        store.Save(p); _all.Add(p);
+        return (p, owner);
+    }
+
     /// <summary>Returns the profile to show next. There is always one.</summary>
     public Profile Delete(Profile p)
     {

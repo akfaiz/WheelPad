@@ -142,6 +142,11 @@
             <Button Content="{w:Tr 'Copy this profile'}" Click="Copy_Click"/>
             <Button x:Name="DeleteButton" Content="{w:Tr 'Delete this profile'}" Click="Delete_Click"/>
           </StackPanel>
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <Button Content="{w:Tr 'Export...'}" Click="Export_Click"/>
+            <Button Content="{w:Tr 'Import...'}" Click="Import_Click"/>
+          </StackPanel>
+          <TextBlock Classes="quiet" Text="{w:Tr 'Export saves this profile as a file, as it is now, to share or keep. Import adds a profile from such a file.'}"/>
         </StackPanel>
       </ScrollViewer></TabItem>
       <TabItem Header="{w:Tr 'Settings'}"><ScrollViewer Classes="page">

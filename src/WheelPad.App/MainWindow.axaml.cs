@@ -448,6 +448,44 @@ public partial class MainWindow : Window
 
     void Copy_Click(object s, RoutedEventArgs e) => Try(() => { ShowList(_profiles.Copy(_cur)); Message.Text = WithUnsaved(T($"Copied.")); });
 
+    static readonly FilePickerFileType ProfileFiles = new("WheelPad (*.json)") { Patterns = ["*.json"] };
+
+    async void Export_Click(object s, RoutedEventArgs e)
+    {
+        var p = _cur; string json = ProfileStore.ToJson(p); // as it is now, before the picker opens
+        string suggested = string.Concat(p.Name.Select(c => Path.GetInvalidFileNameChars().Contains(c) ? '_' : c));
+        var file = await StorageProvider.SaveFilePickerAsync(new() { Title = T($"Export the profile"), SuggestedFileName = suggested, DefaultExtension = "json", FileTypeChoices = [ProfileFiles] });
+        if (file is null) return;
+        try
+        {
+            await using (var st = await file.OpenWriteAsync()) { if (st.CanSeek) st.SetLength(0); await using var wr = new StreamWriter(st); await wr.WriteAsync(json); }
+            Message.Text = T($"Exported {p.Name} to {file.Name}.");
+        }
+        catch (Exception x) when (x is IOException or UnauthorizedAccessException) { Message.Text = T($"Could not export: {x.Message}"); }
+    }
+
+    async void Import_Click(object s, RoutedEventArgs e)
+    {
+        var files = await StorageProvider.OpenFilePickerAsync(new() { Title = T($"Import a profile"), FileTypeFilter = [ProfileFiles] });
+        if (files.Count == 0) return;
+        string name = files[0].Name, json;
+        try
+        {
+            await using var st = await files[0].OpenReadAsync();
+            if (st.CanSeek && st.Length > ProfileStore.MaxBytes) { Message.Text = T($"{name} is not a WheelPad profile."); return; }
+            using var rd = new StreamReader(st); json = await rd.ReadToEndAsync();
+        }
+        catch (Exception x) when (x is IOException or UnauthorizedAccessException) { Message.Text = T($"Could not read {name}: {x.Message}"); return; }
+        try
+        {
+            var (p, owner) = _profiles.Import(json);
+            ShowList(p);
+            Message.Text = WithUnsaved(owner is null ? T($"Imported {p.Name}.") : T($"Imported {p.Name}. Its game was left out, because {owner.Name} already uses it."));
+        }
+        catch (System.Text.Json.JsonException) { Message.Text = T($"{name} is not a WheelPad profile."); }
+        catch (Exception x) when (x is IOException or UnauthorizedAccessException) { Message.Text = T($"Could not save: {x.Message}"); }
+    }
+
     void Delete_Click(object s, RoutedEventArgs e)
     {
         if (!Ask.Question(_hwnd, T($"Delete the profile \"{_cur.Name}\"?"))) return;

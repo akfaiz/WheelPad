@@ -229,6 +229,17 @@ static class IndonesianTexts
         ["Could not save: {0}"] = "Tidak bisa menyimpan: {0}",
         ["Could not read: {0}"] = "Tidak bisa membaca: {0}",
         ["Could not open {0}. {1}"] = "Tidak bisa membuka {0}. {1}",
+        ["Export..."] = "Ekspor...",
+        ["Import..."] = "Impor...",
+        ["Export saves this profile as a file, as it is now, to share or keep. Import adds a profile from such a file."] = "Ekspor menyimpan profil ini sebagai file, seperti sekarang, untuk dibagikan atau disimpan. Impor menambahkan profil dari file seperti itu.",
+        ["Export the profile"] = "Ekspor profil",
+        ["Exported {0} to {1}."] = "{0} diekspor ke {1}.",
+        ["Could not export: {0}"] = "Tidak bisa mengekspor: {0}",
+        ["Import a profile"] = "Impor profil",
+        ["Could not read {0}: {1}"] = "Tidak bisa membaca {0}: {1}",
+        ["{0} is not a WheelPad profile."] = "{0} bukan profil WheelPad.",
+        ["Imported {0}."] = "{0} diimpor.",
+        ["Imported {0}. Its game was left out, because {1} already uses it."] = "{0} diimpor. Game-nya tidak ikut, karena sudah dipakai {1}.",
 
         // ---- settings ----
         ["Settings"] = "Pengaturan",

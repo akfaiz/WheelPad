@@ -77,6 +77,7 @@ public sealed class Profile
         if (!Enum.IsDefined(ClutchUse)) ClutchUse = StickPush.None;
         if (!Enum.IsDefined(HandbrakeUse)) HandbrakeUse = StickPush.None;
         Gas ??= new(); Brake ??= new(); Clutch ??= new(); Handbrake ??= new(); Buttons ??= [];
+        if (!Buttons.Keys.All(Enum.IsDefined)) Buttons = Buttons.Where(b => Enum.IsDefined(b.Key)).ToDictionary(); // a file from someone else can have anything
         var keys = ComboKeys = [.. (ComboKeys ?? []).Distinct().Take(MaxKeys)];
         if (Buttons.Values.Any(keys.Contains)) Buttons = Buttons.Where(b => !keys.Contains(b.Value)).ToDictionary(); // a key sends nothing by itself
         Combos = [.. (Combos ?? []).Where(c => c is not null && keys.Contains(c.Key) && !keys.Contains(c.Input) && Enum.IsDefined(c.Button) && !Buttons.ContainsKey(c.Button)).DistinctBy(c => c.Button)];
@@ -98,6 +99,20 @@ public sealed class ProfileStore(string dir)
 
     public List<string> Problems { get; } = [];
 
+    /// <summary>A profile file is never this big.</summary>
+    public const int MaxBytes = 1 << 20;
+
+    public static string ToJson(Profile p) => JsonSerializer.Serialize(p, Json);
+
+    /// <summary>A profile from a file someone gave. Throws JsonException if the text is not a profile.</summary>
+    public static Profile Read(string json)
+    {
+        using (var doc = JsonDocument.Parse(json))
+            if (doc.RootElement.ValueKind != JsonValueKind.Object || !doc.RootElement.TryGetProperty(nameof(Profile.Name), out var n) || n.ValueKind != JsonValueKind.String)
+                throw new JsonException("Not a profile");
+        return (JsonSerializer.Deserialize<Profile>(json, Json) ?? throw new JsonException("Not a profile")).Sanitize();
+    }
+
     public List<Profile> Load()
     {
         Directory.CreateDirectory(dir);
@@ -117,7 +132,7 @@ public sealed class ProfileStore(string dir)
         Directory.CreateDirectory(dir);
         // Write beside, then swap, so a crash never leaves half a file.
         string path = PathFor(p.Name), tmp = path + ".tmp";
-        File.WriteAllText(tmp, JsonSerializer.Serialize(p.Sanitize(), Json));
+        File.WriteAllText(tmp, ToJson(p.Sanitize()));
         File.Move(tmp, path, overwrite: true);
     }
 

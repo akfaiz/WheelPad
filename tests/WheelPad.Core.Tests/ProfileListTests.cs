@@ -99,6 +99,53 @@ public class ProfileListTests
         Assert.Equal(4, l.All.Count); Assert.Equal(4, Files().Length);
     }
 
+    [Fact]
+    public void An_exported_profile_comes_back_the_same()
+    {
+        var l = Make("A"); var a = Get(l, "A");
+        a.Game = "MyGame"; a.SteeringRange = 300; a.HandbrakeUse = StickPush.LeftStickUp; a.Buttons = new() { [PadButton.Y] = 12 }; a.ComboKeys = [1]; a.Combos = [new(1, 2, PadButton.LookUp)];
+        string json = ProfileStore.ToJson(a);
+        var other = new ProfileList(new ProfileStore(Directory.CreateTempSubdirectory("wp").FullName)); other.Load();
+        var (b, owner) = other.Import(json);
+        Assert.Null(owner); Assert.Equal(json, ProfileStore.ToJson(b));
+        Assert.Contains(other.All, p => p.Name == "A"); Assert.True(other.AllSaved);
+    }
+
+    [Fact]
+    public void An_import_with_a_name_in_use_gets_a_number()
+    {
+        var l = Make("A", "A (2)");
+        Assert.Equal("A (3)", l.Import(ProfileStore.ToJson(new Profile { Name = " A " })).Profile.Name);
+        Assert.Equal(["A (2).json", "A (3).json", "A.json"], Files());
+    }
+
+    [Fact]
+    public void An_import_leaves_out_a_game_in_use()
+    {
+        var l = Make("A"); var a = Get(l, "A"); a.Game = "MyGame";
+        var (b, owner) = l.Import(ProfileStore.ToJson(new Profile { Name = "B", Game = "mygame.exe" }));
+        Assert.Same(a, owner); Assert.Equal("", b.Game);
+        Assert.Equal("Other", l.Import(ProfileStore.ToJson(new Profile { Name = "C", Game = "Other.EXE" })).Profile.Game);
+    }
+
+    [Theory]
+    [InlineData("")] [InlineData("not json")] [InlineData("[]")] [InlineData("null")] [InlineData("{}")] [InlineData("{\"name\":\"A\"}")] [InlineData("{\"Name\":5}")] [InlineData("{\"Name\":\"A\",\"SteeringRange\":\"far\"}")]
+    public void Other_files_are_refused(string json)
+    {
+        var l = Make("A");
+        Assert.ThrowsAny<System.Text.Json.JsonException>(() => l.Import(json));
+        Assert.Equal(["A.json"], Files()); Assert.Single(l.All);
+    }
+
+    [Fact]
+    public void An_import_is_made_safe()
+    {
+        var l = Make();
+        var p = l.Import("{\"Name\":\"X\",\"SteeringRange\":99999,\"CenterStrength\":5,\"Buttons\":{\"A\":3,\"999\":4},\"ClutchUse\":42}").Profile;
+        Assert.Equal((1080d, 1d, StickPush.None), (p.SteeringRange, p.CenterStrength, p.ClutchUse));
+        Assert.Equal(new Dictionary<PadButton, int> { [PadButton.A] = 3 }, p.Buttons);
+    }
+
     // Fails if a new setting is added to Profile but not to Copy.
     [Fact]
     public void A_copy_has_every_setting_but_the_name_and_game()
