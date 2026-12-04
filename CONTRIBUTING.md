@@ -49,7 +49,7 @@ GitHub runs the tests and builds the setup file for every pull request and every
 
 ## Make a release
 
-1. Change the version in `Directory.Build.props`. In `CHANGELOG.md`, put the changes under a heading like `## [0.2.0] - 2026-12-31` and leave **Unreleased** empty. Commit both to `main`.
+1. Change the version in `Directory.Build.props`. In `CHANGELOG.md`, put the changes under a heading like `## [0.2.0] - 2026-12-31` and leave **Unreleased** empty. Update the links at the bottom: **Unreleased** compares from the new tag, like `.../compare/v0.2.0...HEAD`, and the new version links to `.../releases/tag/v0.2.0`. Commit both to `main`.
 2. Create a tag with the same version and push it:
 
 ```powershell

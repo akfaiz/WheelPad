@@ -4,6 +4,8 @@ What changed in WheelPad, newest first. It follows [Keep a Changelog](https://ke
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-04
+
 ### Added
 
 - Use a Moza steering wheel as an Xbox 360 controller on Windows.
@@ -39,3 +41,6 @@ What changed in WheelPad, newest first. It follows [Keep a Changelog](https://ke
 - A warning when another program uses Ctrl+Alt+P.
 - The Moza SDK files WheelPad needs, and the license files that came with them.
 - Automatic checks on GitHub, and releases from version tags.
+
+[Unreleased]: https://github.com/akfaiz/WheelPad/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/akfaiz/WheelPad/releases/tag/v0.1.0
