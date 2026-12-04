@@ -5,6 +5,7 @@ $heading = '^##\s+\[?' + [regex]::Escape("$Version") + '\]?(\s+-\s+\d{4}-\d{2}-\
 $found = $false; $text = @()
 foreach ($line in Get-Content $Changelog) {
   if ($line -match '^##\s') { if ($found) { break }; $found = $line -match $heading; continue }
+  if ($found -and $line -match '^\[[^\]]+\]:\s') { break } # the links at the bottom
   if ($found) { $text += $line }
 }
 if (-not $found) { throw "CHANGELOG.md has no heading for $Version. Add one like: ## [$Version] - 2026-12-31" }

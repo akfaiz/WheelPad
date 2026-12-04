@@ -15,7 +15,7 @@ if ((Get-FileHash "$r\publish\PadHost\HIDMaestro.Core.dll").Hash -ne (Get-FileHa
 Get-ChildItem "$r\publish", "$r\publish\PadHost" -File | Where-Object { $_.Name -match '^(createdump\.exe|mscordaccore.*\.dll|mscordbi\.dll|Microsoft\.DiaSymReader\.Native.*\.dll)$' } | Remove-Item
 New-Item -ItemType Directory -Force "$r\publish\HIDMaestro" | Out-Null
 Copy-Item "$r\lib\HIDMaestro\uninstall\HIDMaestroUninstall.exe", "$r\lib\HIDMaestro\LICENSE", "$r\lib\HIDMaestro\THIRD-PARTY-NOTICES.txt" "$r\publish\HIDMaestro"
-Copy-Item "$r\README.md" "$r\publish"
+Copy-Item "$r\README.md", "$r\LICENSE" "$r\publish"
 New-Item -ItemType Directory -Force "$r\publish\docs" | Out-Null; Copy-Item "$r\docs\screenshot.png" "$r\publish\docs"; New-Item -ItemType Directory -Force "$r\publish\assets" | Out-Null; Copy-Item "$r\assets\wheelpad.png" "$r\publish\assets"
 dotnet build "$r\installer\WheelPad.Installer.wixproj" -c Release -o "$r\installer\out" "-p:Version=$Version" --nologo -v q; Check 'installer'
 Move-Item "$r\installer\out\en-US\WheelPad-Setup-$Version.msi" "$r\installer\out" -Force
