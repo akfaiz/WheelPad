@@ -18,6 +18,7 @@ What changed in WheelPad, newest first. It follows [Keep a Changelog](https://ke
 - **Set all buttons**, which asks for every button one by one.
 - Colors: same as Windows, light or dark.
 - Camera look: wheel buttons can push the right stick up, down, left and right.
+- Walk: wheel buttons can push the left stick. While one is held, the wheel does not steer.
 - Warnings about the wheel's own force settings: reversed force, 0% strength, and hands-off protection that could not be read.
 - Wheel and limit errors suggest checking that Pit House is open.
 - The Guide button (the Xbox logo).

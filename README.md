@@ -72,6 +72,8 @@ Gas is the right trigger and brake is the left trigger.
 
 **Look up, down, left and right** on the **Buttons** page let wheel buttons push the right stick. Most games use it to move the camera. It always pushes fully. To use the wheel's D-pad for this, also clear the D-pad rows, or the game gets both.
 
+**Walk forward, back, left and right** on the **Buttons** page let wheel buttons push the left stick, for games where you also walk. It always pushes fully. The left stick is also the steering, so while you hold a Walk button the wheel does not steer, and a turned wheel can't make you walk sideways. When you let go, the wheel steers again. Don't set Walk buttons you might press while driving.
+
 **Combination keys** at the bottom of the **Buttons** page let one wheel button do two jobs. Add up to 4 keys. A key sends nothing by itself, so a wheel button can't be a key and a normal button at the same time. To set a combination, click a button on the picture or in a list, then hold a key and press another wheel button. The row then shows something like **Key 1 + Button 3**. That wheel button alone still sends its own button. Only while the key is held does it send the combination. The clutch pedal can be a key too: it counts as held past the halfway point.
 
 **Guide** is the Xbox logo button. Windows and Steam may use it, but most games can't see it.

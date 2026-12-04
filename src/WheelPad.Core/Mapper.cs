@@ -9,16 +9,29 @@ public static class Mapper
     public static PadFrame Map(WheelState w, Profile p)
     {
         if (!w.Connected) return default;
-        uint held = 0; var combos = p.Combos;
-        foreach (var c in combos) if (c.HeldIn(w.Pressed)) held |= (uint)c.Button;
-        foreach (var (pad, input) in p.Buttons) if (w.Pressed.Contains(input) && !InHeldCombo(input, w.Pressed, combos)) held |= (uint)pad;
-        var (rx, ry) = Look(held);
+        uint held = Held(w, p);
+        var (rx, ry) = Stick(held, PadButton.LookLeft, PadButton.LookRight, PadButton.LookUp, PadButton.LookDown);
+        var (wx, wy) = Stick(held, PadButton.WalkLeft, PadButton.WalkRight, PadButton.WalkUp, PadButton.WalkDown);
         double clutch = Travel(w.Clutch, p.Clutch), hand = Travel(w.Handbrake, p.Handbrake);
         // In each direction the strongest push wins, so two pushes never go past full.
         int Toward(StickPush d) => (int)Math.Round(Math.Max(p.ClutchUse == d ? clutch : 0, p.HandbrakeUse == d ? hand : 0) * 32767);
-        int ly = Toward(StickPush.LeftStickUp) - Toward(StickPush.LeftStickDown);
+        int ly = Math.Max(wy, Toward(StickPush.LeftStickUp)) - Math.Max(-wy, Toward(StickPush.LeftStickDown));
         int look = Math.Max(ry, Toward(StickPush.RightStickUp)) - Math.Max(-ry, Toward(StickPush.RightStickDown));
-        return new PadFrame((ushort)(held & 0xFFFF), Pedal(w.Brake, p.Brake), Pedal(w.Gas, p.Gas), Steer(w.Angle, p), (short)ly, rx, (short)look);
+        // While a Walk button is held the wheel does not steer, so a turned wheel never makes you walk sideways.
+        short lx = (held & Walk) != 0 ? wx : Steer(w.Angle, p);
+        return new PadFrame((ushort)(held & 0xFFFF), Pedal(w.Brake, p.Brake), Pedal(w.Gas, p.Gas), lx, (short)ly, rx, (short)look);
+    }
+
+    const uint Walk = (uint)(PadButton.WalkUp | PadButton.WalkDown | PadButton.WalkLeft | PadButton.WalkRight);
+
+    /// <summary>The controller buttons held now, including the Look and Walk ones above 16 bits.</summary>
+    public static uint Held(WheelState w, Profile p)
+    {
+        if (!w.Connected) return 0;
+        uint held = 0; var combos = p.Combos;
+        foreach (var c in combos) if (c.HeldIn(w.Pressed)) held |= (uint)c.Button;
+        foreach (var (pad, input) in p.Buttons) if (w.Pressed.Contains(input) && !InHeldCombo(input, w.Pressed, combos)) held |= (uint)pad;
+        return held;
     }
 
     /// <summary>While a combination is held, its input does not send its own button.</summary>
@@ -28,19 +41,21 @@ public static class Mapper
         return false;
     }
 
-    /// <summary>The right stick for the Look buttons held. Opposite ones cancel out.</summary>
-    static (short X, short Y) Look(uint held)
+    /// <summary>A stick pushed fully by the buttons held. Opposite ones cancel out.</summary>
+    static (short X, short Y) Stick(uint held, PadButton left, PadButton right, PadButton up, PadButton down)
     {
         int One(PadButton b) => (held & (uint)b) != 0 ? 1 : 0;
-        int x = One(PadButton.LookRight) - One(PadButton.LookLeft), y = One(PadButton.LookUp) - One(PadButton.LookDown);
+        int x = One(right) - One(left), y = One(up) - One(down);
         double full = x != 0 && y != 0 ? 32767 / Math.Sqrt(2) : 32767; // a real stick moves in a circle
         return ((short)Math.Round(x * full), (short)Math.Round(y * full));
     }
 
-    /// <summary>True if the game gets this one now.</summary>
-    public static bool Sends(PadFrame f, PadButton b) => b switch
+    /// <summary>True if the game gets this one now. Held is from <see cref="Held"/>: a Walk one counts only while it is held, because the wheel moves the left stick too.</summary>
+    public static bool Sends(PadFrame f, uint held, PadButton b) => b switch
     {
         PadButton.LookUp => f.Ry > 0, PadButton.LookDown => f.Ry < 0, PadButton.LookLeft => f.Rx < 0, PadButton.LookRight => f.Rx > 0,
+        PadButton.WalkUp or PadButton.WalkDown or PadButton.WalkLeft or PadButton.WalkRight when (held & (uint)b) == 0 => false,
+        PadButton.WalkUp => f.Ly > 0, PadButton.WalkDown => f.Ly < 0, PadButton.WalkLeft => f.Lx < 0, PadButton.WalkRight => f.Lx > 0,
         _ => (f.Buttons & (uint)b) != 0,
     };
 

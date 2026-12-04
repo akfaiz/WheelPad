@@ -3,13 +3,14 @@ using System.Text.Json.Serialization;
 
 namespace WheelPad;
 
-/// <summary>The first 16 bits are the XInput buttons. The Look ones are not buttons in the game: they push the right stick.</summary>
+/// <summary>The first 16 bits are the XInput buttons. The Look and Walk ones are not buttons in the game: they push the right and left stick.</summary>
 public enum PadButton : uint
 {
     DpadUp = 0x0001, DpadDown = 0x0002, DpadLeft = 0x0004, DpadRight = 0x0008,
     Start = 0x0010, Back = 0x0020, L3 = 0x0040, R3 = 0x0080, LB = 0x0100, RB = 0x0200, Guide = 0x0400,
     A = 0x1000, B = 0x2000, X = 0x4000, Y = 0x8000,
     LookUp = 0x10000, LookDown = 0x20000, LookLeft = 0x40000, LookRight = 0x80000,
+    WalkUp = 0x100000, WalkDown = 0x200000, WalkLeft = 0x400000, WalkRight = 0x800000,
 }
 
 /// <summary>Holding the combination key Key and pressing Input sends Button. Never changed, so the engine can read it any time.</summary>

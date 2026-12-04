@@ -48,12 +48,14 @@ public class MapperTests
         Assert.Equal(new PadFrame(0x200, 0, 255, 0, 0, 0, 0), Mapper.Map(w, p));
     }
 
-    static PadFrame Look(params PadButton[] held)
+    static (WheelState, Profile) Holding(double angle, PadButton[] held)
     {
-        var w = new WheelState { Connected = true }; var p = P(); p.Buttons = [];
+        var w = new WheelState { Connected = true, Angle = angle }; var p = P(); p.Buttons = [];
         foreach (var b in Enum.GetValues<PadButton>()) { int i = p.Buttons.Count + 1; p.Buttons[b] = i; if (held.Contains(b)) w.Pressed.Add(i); }
-        return Mapper.Map(w, p);
+        return (w, p);
     }
+    static PadFrame Look(params PadButton[] held) => At(0, held);
+    static PadFrame At(double angle, params PadButton[] held) { var (w, p) = Holding(angle, held); return Mapper.Map(w, p); }
 
     [Theory]
     [InlineData(PadButton.LookUp, 0, 32767)] [InlineData(PadButton.LookDown, 0, -32767)] [InlineData(PadButton.LookLeft, -32767, 0)] [InlineData(PadButton.LookRight, 32767, 0)]
@@ -63,11 +65,38 @@ public class MapperTests
     [Fact] public void OppositeLooksCancelOut() => Assert.Equal(default, Look(PadButton.LookUp, PadButton.LookDown, PadButton.LookLeft, PadButton.LookRight));
     [Fact] public void LookWorksWithButtons() => Assert.Equal(new PadFrame(0x1000, 0, 0, 0, 0, 32767, 0), Look(PadButton.A, PadButton.LookRight));
 
+    [Theory]
+    [InlineData(PadButton.WalkUp, 0, 32767)] [InlineData(PadButton.WalkDown, 0, -32767)] [InlineData(PadButton.WalkLeft, -32767, 0)] [InlineData(PadButton.WalkRight, 32767, 0)]
+    public void WalkPushesOnlyTheLeftStick(PadButton b, int x, int y) => Assert.Equal(new PadFrame(0, 0, 0, (short)x, (short)y, 0, 0), Look(b));
+
+    [Fact] public void WalkSlantedStaysInACircle() => Assert.Equal(new PadFrame(0, 0, 0, 23170, 23170, 0, 0), Look(PadButton.WalkUp, PadButton.WalkRight));
+    [Fact] public void WalkAndLookTogether() => Assert.Equal(new PadFrame(0, 0, 0, 0, 32767, -32767, 0), Look(PadButton.WalkUp, PadButton.LookLeft));
+
+    [Theory] [InlineData(PadButton.WalkUp, 0)] [InlineData(PadButton.WalkLeft, -32767)]
+    public void WhileWalkingATurnedWheelDoesNotSteer(PadButton b, int x) => Assert.Equal((short)x, At(100, b).Lx);
+
+    [Fact] public void TheWheelSteersAgainAfterWalking() => Assert.Equal(Mapper.Steer(100, P()), At(100).Lx);
+    [Fact] public void OppositeWalksStopButStillHoldTheWheel() => Assert.Equal(new PadFrame(0, 0, 0, 0, 0, 0, 0), At(100, PadButton.WalkLeft, PadButton.WalkRight));
+
+    [Fact]
+    public void WalkAndClutchOnTheLeftStickDoNotAddUp()
+    {
+        var (w, p) = Holding(0, [PadButton.WalkUp]); p.ClutchUse = StickPush.LeftStickUp; w.Clutch = 1;
+        Assert.Equal(32767, Mapper.Map(w, p).Ly);
+        p.ClutchUse = StickPush.LeftStickDown; Assert.Equal(0, Mapper.Map(w, p).Ly);
+    }
+
     [Fact]
     public void SendsTellsWhatTheGameGets()
     {
-        foreach (var b in Enum.GetValues<PadButton>()) Assert.Equal([b], Enum.GetValues<PadButton>().Where(x => Mapper.Sends(Look(b), x)));
-        Assert.DoesNotContain(Enum.GetValues<PadButton>(), x => Mapper.Sends(default, x));
+        foreach (var b in Enum.GetValues<PadButton>())
+        {
+            var (w, p) = Holding(0, [b]); var f = Mapper.Map(w, p); uint held = Mapper.Held(w, p);
+            Assert.Equal([b], Enum.GetValues<PadButton>().Where(x => Mapper.Sends(f, held, x)));
+        }
+        Assert.DoesNotContain(Enum.GetValues<PadButton>(), x => Mapper.Sends(default, 0, x));
+        var (sw, sp) = Holding(100, []); // steering is not walking
+        Assert.DoesNotContain(Enum.GetValues<PadButton>(), x => Mapper.Sends(Mapper.Map(sw, sp), Mapper.Held(sw, sp), x));
     }
 
     static PadFrame Clutch(StickPush use, double v, params PadButton[] held)

@@ -144,12 +144,14 @@ public partial class MainWindow : Window
     readonly ButtonSetup _setup = new();
 
     static string Label(PadButton b) => b switch { PadButton.DpadUp => T($"D-pad up"), PadButton.DpadDown => T($"D-pad down"), PadButton.DpadLeft => T($"D-pad left"), PadButton.DpadRight => T($"D-pad right"),
-        PadButton.LookUp => T($"Look up"), PadButton.LookDown => T($"Look down"), PadButton.LookLeft => T($"Look left"), PadButton.LookRight => T($"Look right"), _ => b.ToString() };
+        PadButton.LookUp => T($"Look up"), PadButton.LookDown => T($"Look down"), PadButton.LookLeft => T($"Look left"), PadButton.LookRight => T($"Look right"),
+        PadButton.WalkUp => T($"Walk forward"), PadButton.WalkDown => T($"Walk back"), PadButton.WalkLeft => T($"Walk left"), PadButton.WalkRight => T($"Walk right"), _ => b.ToString() };
 
     void BuildButtons()
     {
         AddFixedRow(LeftRows, true, () => "LT", () => T($"Brake pedal")); AddFixedRow(RightRows, false, () => "RT", () => T($"Gas pedal"));
         AddRow(LeftRows, true, PadButton.LB); AddRow(LeftRows, true, PadButton.Back); AddRow(LeftRows, true, PadButton.Guide); AddFixedRow(LeftRows, true, () => T($"Left stick"), () => T($"Steering wheel")); AddRow(LeftRows, true, PadButton.L3);
+        foreach (var b in new[] { PadButton.WalkUp, PadButton.WalkLeft, PadButton.WalkRight, PadButton.WalkDown }) AddRow(LeftRows, true, b);
         foreach (var b in new[] { PadButton.DpadUp, PadButton.DpadLeft, PadButton.DpadRight, PadButton.DpadDown }) AddRow(LeftRows, true, b);
         foreach (var b in new[] { PadButton.RB, PadButton.Start, PadButton.Y, PadButton.X, PadButton.B, PadButton.A, PadButton.R3, PadButton.LookUp, PadButton.LookLeft, PadButton.LookRight, PadButton.LookDown }) AddRow(RightRows, false, b);
         BuildKeys();
@@ -624,11 +626,12 @@ public partial class MainWindow : Window
         {
             case 0:
                 PadPicture.Show(f, _cur, _setup.Waiting);
-                foreach (var (b, r) in _rows) r.Label.Classes.Set("on", Mapper.Sends(f, b));
+                uint held = _engine.Paused ? 0 : Mapper.Held(w, _cur);
+                foreach (var (b, r) in _rows) r.Label.Classes.Set("on", Mapper.Sends(f, held, b));
                 var keys = _cur.ComboKeys;
                 for (int i = 0; i < _keyRows.Count; i++) _keyRows[i].Label.Classes.Set("on", i < keys.Count && w.Connected && !_engine.Paused && w.Pressed.Contains(keys[i]));
                 PressedText.Text = w.Pressed.Count == 0 ? T($"Nothing") : string.Join(", ", w.Pressed.Order().Select(Inputs.Name));
-                string sent = string.Join(", ", ButtonSetup.Order.Where(b => Mapper.Sends(f, b)).Select(Label));
+                string sent = string.Join(", ", ButtonSetup.Order.Where(b => Mapper.Sends(f, held, b)).Select(Label));
                 OutText.Text = sent.Length == 0 ? T($"No buttons") : sent;
                 break;
             case 1:

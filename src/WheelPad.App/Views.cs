@@ -163,6 +163,7 @@ public sealed class PadView : Drawn
     static Geometry Box(double x, double y, double w, double h, double r) => new RectangleGeometry(new Rect(x, y, w, h), r, r);
     static Geometry Disc(Point c, double r) => new EllipseGeometry(new Rect(c.X - r, c.Y - r, 2 * r, 2 * r));
     static bool IsLook(PadButton? b) => b is PadButton.LookUp or PadButton.LookDown or PadButton.LookLeft or PadButton.LookRight;
+    static bool IsWalk(PadButton? b) => b is PadButton.WalkUp or PadButton.WalkDown or PadButton.WalkLeft or PadButton.WalkRight;
     static Part Round(PadButton b, string s, double x, double y) => new(b, s, Disc(new(x, y), 15), new(x, y), 13);
 
     // ---- shading ----
@@ -263,9 +264,9 @@ public sealed class PadView : Drawn
             dc.DrawGeometry(Raised(body, .2), pen, Body);
             dc.DrawGeometry(Raised(Mix(body, Colors.Black, .18), .06), null, Plate);
             IBrush stem = new SolidColorBrush(Mix(hollow, Colors.Black, .4));
-            foreach (var (c, look) in new[] { (LeftStick, false), (RightStick, true) })
+            foreach (var (c, mine) in new (Point, Func<PadButton?, bool>)[] { (LeftStick, IsWalk), (RightStick, IsLook) })
             {
-                var edge = look && IsLook(_waiting) ? Waiting() : look && IsLook(_pointed) ? new Pen(text, 3) : pen;
+                var edge = mine(_waiting) ? Waiting() : mine(_pointed) ? new Pen(text, 3) : pen;
                 dc.DrawEllipse(Sunk(hollow), edge, c, 32, 32);
                 dc.DrawEllipse(stem, null, c, 14, 14); // the stick stays here, so the cap seems to lean when it moves
             }
