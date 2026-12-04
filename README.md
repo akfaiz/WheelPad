@@ -87,6 +87,8 @@ Gas is the right trigger and brake is the left trigger.
 
 **Export and Import** on the **Profile** page save a profile as a file and add one from a file, for example to share it. Export saves the settings as they are now, even before you click **Save**. An imported profile whose name is in use gets a number. If another profile already has its game, the game is left out.
 
+**What the game gets** on the **Profile** page shows the last 5 seconds of steering, gas and brake, as the game gets them.
+
 ## Set up a game
 
 1. If you use Steam, turn off **Steam Input** for the game.

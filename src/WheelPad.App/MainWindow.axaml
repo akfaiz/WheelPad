@@ -147,6 +147,12 @@
             <Button Content="{w:Tr 'Import...'}" Click="Import_Click"/>
           </StackPanel>
           <TextBlock Classes="quiet" Text="{w:Tr 'Export saves this profile as a file, as it is now, to share or keep. Import adds a profile from such a file.'}"/>
+          <TextBlock Text="{w:Tr 'What the game gets'}" Classes="h" Margin="0,22,0,0"/>
+          <TextBlock Text="{w:Tr 'Steering'}"/>
+          <w:TraceView x:Name="SteerTrace" FromMiddle="True" Height="90"/>
+          <TextBlock Text="{w:Tr 'Gas (solid line) and brake (dashed line)'}" Margin="0,8,0,0"/>
+          <w:TraceView x:Name="PedalTrace" Height="90"/>
+          <TextBlock Classes="quiet" Text="{w:Tr 'The last 5 seconds, newest on the right. Use it to check the range, dead zone and curves while you drive.'}"/>
         </StackPanel>
       </ScrollViewer></TabItem>
       <TabItem Header="{w:Tr 'Settings'}"><ScrollViewer Classes="page">

@@ -76,6 +76,50 @@ public sealed class CurveView : Drawn
     }
 }
 
+/// <summary>The last few seconds of up to two values, newest on the right. The first is a solid line, the second a dashed one.</summary>
+public sealed class TraceView : Drawn
+{
+    const int Length = 100; // 5 seconds of window updates
+    const double Edge = 1;
+    readonly double[][] _lines = [new double[Length], new double[Length]];
+    int _next, _count, _used;
+
+    /// <summary>Values go from -1 to 1, with 0 in the middle. Otherwise from 0 to 1.</summary>
+    public bool FromMiddle { get; set; }
+
+    public void Add(double first, double second = double.NaN)
+    {
+        _used = double.IsNaN(second) ? 1 : 2;
+        _lines[0][_next] = first; _lines[1][_next] = second;
+        _next = (_next + 1) % Length; _count = Math.Min(_count + 1, Length);
+        if (IsEffectivelyVisible) InvalidateVisual();
+    }
+
+    public override void Render(DrawingContext dc)
+    {
+        var r = new Rect(Bounds.Size).Deflate(Edge);
+        dc.DrawRectangle(Paint("PadHollow"), new Pen(Paint("PadLine")), r);
+        double lo = FromMiddle ? -1 : 0;
+        if (FromMiddle) dc.DrawLine(new Pen(Paint("PadLine"), 1, DashStyle.Dash), new(r.X, r.Center.Y), new(r.Right, r.Center.Y));
+        for (int line = _used - 1; line >= 0; line--) // the first one on top
+        {
+            if (_count < 2) break;
+            var geo = new StreamGeometry();
+            using (var g = geo.Open())
+            {
+                for (int i = 0; i < _count; i++)
+                {
+                    double v = _lines[line][(_next - _count + i + Length) % Length];
+                    var at = new Point(r.Right - (_count - 1 - i) * r.Width / (Length - 1), r.Bottom - (Math.Clamp(double.IsFinite(v) ? v : 0, lo, 1) - lo) / (1 - lo) * r.Height);
+                    if (i == 0) g.BeginFigure(at, false); else g.LineTo(at);
+                }
+                g.EndFigure(false);
+            }
+            dc.DrawGeometry(null, line == 0 ? new Pen(Paint("ActiveBrush"), 2) : new Pen(Paint("PadText"), 2, DashStyle.Dash), geo);
+        }
+    }
+}
+
 /// <summary>A picture of the controller: its top edge above, its face below. It shows what the game gets now, and what is set. The light comes from the top.</summary>
 public sealed class PadView : Drawn
 {

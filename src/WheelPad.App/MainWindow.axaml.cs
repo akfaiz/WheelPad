@@ -671,6 +671,7 @@ public partial class MainWindow : Window
         SteerBar.Value = steer; SteerText.Text = $"{w.Angle:0.0}°";
         GasBar.Value = w.Gas; GasText.Text = $"{w.Gas:0%}";
         BrakeBar.Value = w.Brake; BrakeText.Text = $"{w.Brake:0%}";
+        SteerTrace.Add(f.Lx / 32767.0); PedalTrace.Add(f.Rt / 255.0, f.Lt / 255.0); // always, so the last seconds are there when the page opens
         switch (Tabs.SelectedIndex)
         {
             case 0:

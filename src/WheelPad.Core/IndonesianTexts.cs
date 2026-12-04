@@ -240,6 +240,9 @@ static class IndonesianTexts
         ["{0} is not a WheelPad profile."] = "{0} bukan profil WheelPad.",
         ["Imported {0}."] = "{0} diimpor.",
         ["Imported {0}. Its game was left out, because {1} already uses it."] = "{0} diimpor. Game-nya tidak ikut, karena sudah dipakai {1}.",
+        ["What the game gets"] = "Yang diterima game",
+        ["Gas (solid line) and brake (dashed line)"] = "Gas (garis penuh) dan rem (garis putus-putus)",
+        ["The last 5 seconds, newest on the right. Use it to check the range, dead zone and curves while you drive."] = "5 detik terakhir, yang terbaru di kanan. Pakai untuk memeriksa jangkauan, dead zone dan kurva sambil menyetir.",
 
         // ---- settings ----
         ["Settings"] = "Pengaturan",
