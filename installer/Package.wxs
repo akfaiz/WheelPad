@@ -1,6 +1,7 @@
 <Wix xmlns="http://wixtoolset.org/schemas/v4/wxs" xmlns:ui="http://wixtoolset.org/schemas/v4/wxs/ui">
   <Package Name="WheelPad" Manufacturer="WheelPad" Version="$(AppVersion)" UpgradeCode="6f0d1a52-6b3d-4d0f-9a53-2f5c7d8e41b7" Scope="perMachine" Compressed="yes">
-    <MajorUpgrade DowngradeErrorMessage="A newer WheelPad is already installed." />
+    <!-- Same version too, so a test build replaces the one before it instead of mixing their files. -->
+    <MajorUpgrade AllowSameVersionUpgrades="yes" DowngradeErrorMessage="A newer WheelPad is already installed." />
     <MediaTemplate EmbedCab="yes" CompressionLevel="high" />
     <!-- The id must end in .exe, like the program the shortcut opens. -->
     <Icon Id="AppIcon.exe" SourceFile="$(Root)\assets\wheelpad.ico" />
