@@ -32,8 +32,8 @@ sealed class SimWheel : IWheelInput
     public WheelState Read()
     {
         double t = _t.Elapsed.TotalSeconds;
-        var w = new WheelState { Connected = true, Status = T($"Simulated wheel"), Angle = 120 * Math.Sin(t), Gas = (Math.Sin(t * .7) + 1) / 2, Brake = Math.Max(0, -Math.Sin(t * .7)), Clutch = Math.Max(0, Math.Sin(t * .5)) };
-        if ((int)t % 2 == 1) w.Pressed.Add(Inputs.Handbrake);
+        var w = new WheelState { Connected = true, Status = T($"Simulated wheel"), Angle = 120 * Math.Sin(t), Gas = (Math.Sin(t * .7) + 1) / 2, Brake = Math.Max(0, -Math.Sin(t * .7)), Clutch = Math.Max(0, Math.Sin(t * .5)), Handbrake = Math.Max(0, Math.Sin(t * .9)) };
+        if (w.Handbrake > .5) w.Pressed.Add(Inputs.Handbrake);
         return w;
     }
     public void Dispose() { }

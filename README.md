@@ -52,8 +52,10 @@ The first time you start the controller, WheelPad installs the HIDMaestro driver
 | Curve | 1 is a straight line. Higher is calmer near the middle. |
 | Reverse left and right | Use it if the car steers the wrong way. |
 | Clutch pushes | Off, or the stick direction the clutch pushes. In your game, set that direction as the clutch. |
-| Gas/Brake/Clutch starts at | Pedal travel to ignore at the top. |
-| Gas/Brake/Clutch full at | Pedal travel that counts as fully pressed. |
+| Handbrake pushes | Off, or the stick direction the handbrake pushes. In your game, set that direction as the handbrake. |
+| Gas/Brake/Clutch/Handbrake starts at | Travel to ignore at the top. |
+| Gas/Brake/Clutch/Handbrake full at | Travel that counts as fully pressed. |
+| Gas/Brake/Clutch/Handbrake curve | 1 is a straight line. Higher is gentler at first. |
 | Stop the wheel at this range | Makes the wheel stop turning at your range. It changes a setting on the wheel, and is always off when WheelPad starts. |
 | Center pull | Pulls the wheel back to the middle. Begin at 5%. |
 | Smoothness | Adds resistance, so the wheel doesn't swing past the middle. Begin at 5%. |
@@ -66,6 +68,8 @@ The first time you start the controller, WheelPad installs the HIDMaestro driver
 Gas is the right trigger and brake is the left trigger.
 
 **Clutch:** an Xbox controller has no clutch, so WheelPad can push a stick instead. This works only in games that let you choose a stick direction as the clutch. The left stick can disturb steering in some games, and the right stick can move the camera. You can still set the clutch as a button on the **Buttons** page. It counts as pressed past the halfway point.
+
+**Handbrake:** like the clutch, the handbrake can push a stick gradually. This needs a handbrake that tells how far it is pulled. It still presses its button too, past the halfway point. To send only the stick, clear the handbrake on the **Buttons** page. If the clutch and handbrake push the same way, the one pressed further wins.
 
 **Look up, down, left and right** on the **Buttons** page let wheel buttons push the right stick. Most games use it to move the camera. It always pushes fully. To use the wheel's D-pad for this, also clear the D-pad rows, or the game gets both.
 

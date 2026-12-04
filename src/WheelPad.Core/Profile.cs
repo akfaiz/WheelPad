@@ -18,8 +18,8 @@ public sealed record ButtonCombo(int Key, int Input, PadButton Button)
     public bool HeldIn(IReadOnlySet<int> pressed) => pressed.Contains(Key) && pressed.Contains(Input);
 }
 
-/// <summary>What the clutch pedal pushes, gradually. An Xbox controller has no clutch.</summary>
-public enum ClutchUse { None, RightStickUp, RightStickDown, LeftStickUp, LeftStickDown }
+/// <summary>The stick direction a pedal or handbrake pushes, gradually. An Xbox controller has no clutch or handbrake axis.</summary>
+public enum StickPush { None, RightStickUp, RightStickDown, LeftStickUp, LeftStickDown }
 
 public sealed class PedalSettings
 {
@@ -45,7 +45,9 @@ public sealed class Profile
     public PedalSettings Gas { get; set; } = new();
     public PedalSettings Brake { get; set; } = new();
     public PedalSettings Clutch { get; set; } = new();
-    public ClutchUse ClutchUse { get; set; }
+    public StickPush ClutchUse { get; set; }
+    public PedalSettings Handbrake { get; set; } = new();
+    public StickPush HandbrakeUse { get; set; }
     /// <summary>Wheel input for each controller button.</summary>
     public Dictionary<PadButton, int> Buttons { get; set; } = new()
     {
@@ -72,12 +74,13 @@ public sealed class Profile
         CenterStrength = C(CenterStrength, 0, 1, 0);
         ShakeStrength = C(ShakeStrength, 0, 1, 0);
         Smoothness = C(Smoothness, 0, 1, 0);
-        if (!Enum.IsDefined(ClutchUse)) ClutchUse = ClutchUse.None;
-        Gas ??= new(); Brake ??= new(); Clutch ??= new(); Buttons ??= [];
+        if (!Enum.IsDefined(ClutchUse)) ClutchUse = StickPush.None;
+        if (!Enum.IsDefined(HandbrakeUse)) HandbrakeUse = StickPush.None;
+        Gas ??= new(); Brake ??= new(); Clutch ??= new(); Handbrake ??= new(); Buttons ??= [];
         var keys = ComboKeys = [.. (ComboKeys ?? []).Distinct().Take(MaxKeys)];
         if (Buttons.Values.Any(keys.Contains)) Buttons = Buttons.Where(b => !keys.Contains(b.Value)).ToDictionary(); // a key sends nothing by itself
         Combos = [.. (Combos ?? []).Where(c => c is not null && keys.Contains(c.Key) && !keys.Contains(c.Input) && Enum.IsDefined(c.Button) && !Buttons.ContainsKey(c.Button)).DistinctBy(c => c.Button)];
-        foreach (var p in new[] { Gas, Brake, Clutch })
+        foreach (var p in new[] { Gas, Brake, Clutch, Handbrake })
         {
             p.Min = C(p.Min, 0, 0.9, 0.02);
             p.Max = C(p.Max, p.Min + 0.05, 1, 0.98);

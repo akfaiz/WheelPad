@@ -104,6 +104,18 @@
             </StackPanel>
             <w:CurveView x:Name="ClutchCurve" Grid.Column="2" Width="150" Height="150" VerticalAlignment="Top"/>
           </Grid>
+          <Grid ColumnDefinitions="*,28,150">
+            <StackPanel>
+              <TextBlock Text="{w:Tr 'Handbrake'}" Classes="h"/>
+              <Grid ColumnDefinitions="150,*" RowDefinitions="Auto,Auto" Margin="0,2,0,8">
+                <TextBlock Text="{w:Tr 'Handbrake pushes'}" VerticalAlignment="Center"/>
+                <ComboBox x:Name="HandbrakeBox" Grid.Column="1" Width="220" HorizontalAlignment="Left" AutomationProperties.Name="{w:Tr 'Handbrake pushes'}" SelectionChanged="Handbrake_Changed"/>
+                <TextBlock Grid.Row="1" Grid.Column="1" Classes="quiet" Margin="0,4,0,0" Text="{w:Tr 'For a handbrake that tells how far it is pulled. Set the same stick direction as the handbrake in your game. It still presses its button too, unless you clear that on the Buttons page.'}"/>
+              </Grid>
+              <StackPanel x:Name="HandbrakePanel"/>
+            </StackPanel>
+            <w:CurveView x:Name="HandbrakeCurve" Grid.Column="2" Width="150" Height="150" VerticalAlignment="Top"/>
+          </Grid>
           <TextBlock Classes="quiet" Text="{w:Tr 'Across: your pedal. Up: what the game gets. The dot is where the pedal is now.'}"/>
         </StackPanel>
       </ScrollViewer></TabItem>

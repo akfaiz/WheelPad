@@ -13,15 +13,12 @@ public static class Mapper
         foreach (var c in combos) if (c.HeldIn(w.Pressed)) held |= (uint)c.Button;
         foreach (var (pad, input) in p.Buttons) if (w.Pressed.Contains(input) && !InHeldCombo(input, w.Pressed, combos)) held |= (uint)pad;
         var (rx, ry) = Look(held);
-        int clutch = p.ClutchUse == ClutchUse.None ? 0 : (int)Math.Round(Travel(w.Clutch, p.Clutch) * 32767), ly = 0, look = ry;
-        switch (p.ClutchUse)
-        {
-            case ClutchUse.RightStickUp: look += clutch; break;
-            case ClutchUse.RightStickDown: look -= clutch; break;
-            case ClutchUse.LeftStickUp: ly = clutch; break;
-            case ClutchUse.LeftStickDown: ly = -clutch; break;
-        }
-        return new PadFrame((ushort)(held & 0xFFFF), Pedal(w.Brake, p.Brake), Pedal(w.Gas, p.Gas), Steer(w.Angle, p), (short)ly, rx, (short)Math.Clamp(look, -32767, 32767));
+        double clutch = Travel(w.Clutch, p.Clutch), hand = Travel(w.Handbrake, p.Handbrake);
+        // In each direction the strongest push wins, so two pushes never go past full.
+        int Toward(StickPush d) => (int)Math.Round(Math.Max(p.ClutchUse == d ? clutch : 0, p.HandbrakeUse == d ? hand : 0) * 32767);
+        int ly = Toward(StickPush.LeftStickUp) - Toward(StickPush.LeftStickDown);
+        int look = Math.Max(ry, Toward(StickPush.RightStickUp)) - Math.Max(-ry, Toward(StickPush.RightStickDown));
+        return new PadFrame((ushort)(held & 0xFFFF), Pedal(w.Brake, p.Brake), Pedal(w.Gas, p.Gas), Steer(w.Angle, p), (short)ly, rx, (short)look);
     }
 
     /// <summary>While a combination is held, its input does not send its own button.</summary>

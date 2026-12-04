@@ -70,7 +70,7 @@ public class MapperTests
         Assert.DoesNotContain(Enum.GetValues<PadButton>(), x => Mapper.Sends(default, x));
     }
 
-    static PadFrame Clutch(ClutchUse use, double v, params PadButton[] held)
+    static PadFrame Clutch(StickPush use, double v, params PadButton[] held)
     {
         var w = new WheelState { Connected = true, Clutch = v }; var p = P(); p.ClutchUse = use; p.Buttons = [];
         foreach (var b in held) { int i = p.Buttons.Count + 1; p.Buttons[b] = i; w.Pressed.Add(i); }
@@ -78,26 +78,52 @@ public class MapperTests
     }
 
     [Theory]
-    [InlineData(ClutchUse.None, 0, 0)] [InlineData(ClutchUse.RightStickUp, 0, 32767)] [InlineData(ClutchUse.RightStickDown, 0, -32767)] [InlineData(ClutchUse.LeftStickUp, 32767, 0)] [InlineData(ClutchUse.LeftStickDown, -32767, 0)]
-    public void ClutchPushesOnlyItsStick(ClutchUse use, int ly, int ry)
+    [InlineData(StickPush.None, 0, 0)] [InlineData(StickPush.RightStickUp, 0, 32767)] [InlineData(StickPush.RightStickDown, 0, -32767)] [InlineData(StickPush.LeftStickUp, 32767, 0)] [InlineData(StickPush.LeftStickDown, -32767, 0)]
+    public void ClutchPushesOnlyItsStick(StickPush use, int ly, int ry)
     {
         Assert.Equal(new PadFrame(0, 0, 0, 0, (short)ly, 0, (short)ry), Clutch(use, 1));
         Assert.Equal(default, Clutch(use, 0)); Assert.Equal(default, Clutch(use, double.NaN));
     }
 
-    [Fact] public void ClutchIsGradual() => Assert.InRange(Clutch(ClutchUse.RightStickUp, .5).Ry, 16383, 16384);
+    [Fact] public void ClutchIsGradual() => Assert.InRange(Clutch(StickPush.RightStickUp, .5).Ry, 16383, 16384);
 
     [Fact]
     public void ClutchAndLookTogetherStayInRange()
     {
-        Assert.Equal(32767, Clutch(ClutchUse.RightStickUp, 1, PadButton.LookUp).Ry);
-        Assert.Equal(-32767, Clutch(ClutchUse.RightStickDown, 1, PadButton.LookDown).Ry);
-        Assert.Equal(0, Clutch(ClutchUse.RightStickUp, 1, PadButton.LookDown).Ry);
+        Assert.Equal(32767, Clutch(StickPush.RightStickUp, 1, PadButton.LookUp).Ry);
+        Assert.Equal(-32767, Clutch(StickPush.RightStickDown, 1, PadButton.LookDown).Ry);
+        Assert.Equal(0, Clutch(StickPush.RightStickUp, 1, PadButton.LookDown).Ry);
     }
 
-    [Fact] public void ClutchLeavesSteeringAlone() { var w = new WheelState { Connected = true, Angle = 135, Clutch = 1 }; var p = P(); p.ClutchUse = ClutchUse.LeftStickUp; Assert.Equal((32767, 32767), (Mapper.Map(w, p).Lx, Mapper.Map(w, p).Ly)); }
-    [Fact] public void BadClutchUseIsOff() => Assert.Equal(ClutchUse.None, new Profile { ClutchUse = (ClutchUse)99 }.Sanitize().ClutchUse);
-    [Fact] public void DisconnectedReleasesClutch() => Assert.Equal(default, Mapper.Map(new WheelState { Clutch = 1 }, new Profile { ClutchUse = ClutchUse.LeftStickUp }));
+    [Fact] public void ClutchLeavesSteeringAlone() { var w = new WheelState { Connected = true, Angle = 135, Clutch = 1 }; var p = P(); p.ClutchUse = StickPush.LeftStickUp; Assert.Equal((32767, 32767), (Mapper.Map(w, p).Lx, Mapper.Map(w, p).Ly)); }
+    static PadFrame Hand(StickPush use, double v, StickPush clutchUse = StickPush.None, double clutch = 0)
+    {
+        var p = P(); p.HandbrakeUse = use; p.ClutchUse = clutchUse; p.Buttons = [];
+        return Mapper.Map(new WheelState { Connected = true, Handbrake = v, Clutch = clutch }, p);
+    }
+
+    [Theory]
+    [InlineData(StickPush.None, 0, 0)] [InlineData(StickPush.RightStickUp, 0, 32767)] [InlineData(StickPush.RightStickDown, 0, -32767)] [InlineData(StickPush.LeftStickUp, 32767, 0)] [InlineData(StickPush.LeftStickDown, -32767, 0)]
+    public void HandbrakePushesOnlyItsStick(StickPush use, int ly, int ry)
+    {
+        Assert.Equal(new PadFrame(0, 0, 0, 0, (short)ly, 0, (short)ry), Hand(use, 1));
+        Assert.Equal(default, Hand(use, 0)); Assert.Equal(default, Hand(use, double.NaN));
+    }
+
+    [Fact] public void HandbrakeIsGradual() => Assert.InRange(Hand(StickPush.LeftStickDown, .5).Ly, -16384, -16383);
+
+    [Fact]
+    public void ClutchAndHandbrakeTogetherStayInRange()
+    {
+        Assert.Equal(32767, Hand(StickPush.LeftStickUp, 1, StickPush.LeftStickUp, 1).Ly); // the same way: the stronger one
+        Assert.InRange(Hand(StickPush.LeftStickUp, .5, StickPush.LeftStickUp, .25).Ly, 16383, 16384);
+        Assert.Equal(0, Hand(StickPush.RightStickUp, 1, StickPush.RightStickDown, 1).Ry); // opposite ways cancel out
+        var both = Hand(StickPush.RightStickUp, 1, StickPush.LeftStickDown, 1); Assert.Equal((-32767, 32767), ((int)both.Ly, (int)both.Ry));
+    }
+
+    [Fact] public void BadHandbrakeUseIsOff() => Assert.Equal(StickPush.None, new Profile { HandbrakeUse = (StickPush)99 }.Sanitize().HandbrakeUse);
+    [Fact] public void BadClutchUseIsOff() => Assert.Equal(StickPush.None, new Profile { ClutchUse = (StickPush)99 }.Sanitize().ClutchUse);
+    [Fact] public void DisconnectedReleasesClutch() => Assert.Equal(default, Mapper.Map(new WheelState { Clutch = 1 }, new Profile { ClutchUse = StickPush.LeftStickUp }));
 
     // Inputs 1, 2 and 3 send A, B and X. 8 and 9 are combination keys.
     static PadFrame Combo(int[] held, params ButtonCombo[] combos)
@@ -177,9 +203,10 @@ public class FrameAndProfileTests
     public void SaveLoad()
     {
         var s = new ProfileStore(Tmp());
-        var p = new Profile { Name = "My game: test/..", Game = "MyGame", SteeringRange = 300 }; p.Buttons[PadButton.Y] = 12; p.Buttons[PadButton.LookLeft] = 13; p.ComboKeys = [Inputs.Clutch]; p.Combos = [new(Inputs.Clutch, 4, PadButton.LookUp)]; p.ClutchUse = ClutchUse.RightStickDown; p.Clutch.Min = .2; s.Save(p);
+        var p = new Profile { Name = "My game: test/..", Game = "MyGame", SteeringRange = 300 }; p.Buttons[PadButton.Y] = 12; p.Buttons[PadButton.LookLeft] = 13; p.ComboKeys = [Inputs.Clutch]; p.Combos = [new(Inputs.Clutch, 4, PadButton.LookUp)]; p.ClutchUse = StickPush.RightStickDown; p.Clutch.Min = .2; p.HandbrakeUse = StickPush.LeftStickUp; p.Handbrake.Max = .8; s.Save(p);
         var q = Assert.Single(s.Load());
-        Assert.Equal(("My game: test/..", "MyGame", 300d, 12, 13, ClutchUse.RightStickDown, .2), (q.Name, q.Game, q.SteeringRange, q.Buttons[PadButton.Y], q.Buttons[PadButton.LookLeft], q.ClutchUse, q.Clutch.Min));
+        Assert.Equal(("My game: test/..", "MyGame", 300d, 12, 13, StickPush.RightStickDown, .2), (q.Name, q.Game, q.SteeringRange, q.Buttons[PadButton.Y], q.Buttons[PadButton.LookLeft], q.ClutchUse, q.Clutch.Min));
+        Assert.Equal((StickPush.LeftStickUp, .8), (q.HandbrakeUse, q.Handbrake.Max));
         Assert.Equal([Inputs.Clutch], q.ComboKeys); Assert.Equal([new ButtonCombo(Inputs.Clutch, 4, PadButton.LookUp)], q.Combos);
         s.Delete(p.Name); Assert.Equal("Default", Assert.Single(s.Load()).Name);
     }

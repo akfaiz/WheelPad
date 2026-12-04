@@ -23,6 +23,7 @@ What changed in WheelPad, newest first. It follows [Keep a Changelog](https://ke
 - Wheel and limit errors suggest checking that Pit House is open.
 - The Guide button (the Xbox logo).
 - The clutch pedal can push a stick gradually.
+- The handbrake can push a stick gradually too.
 - A shaded controller picture, with a view of the top edge for the bumpers and triggers.
 - Combination keys: hold one of up to 4 keys and press a wheel button to send a different controller button.
 - Language: same as Windows, English or Bahasa Indonesia.
