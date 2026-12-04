@@ -9,8 +9,9 @@ public static class Mapper
     public static PadFrame Map(WheelState w, Profile p)
     {
         if (!w.Connected) return default;
-        uint held = 0;
-        foreach (var (pad, input) in p.Buttons) if (w.Pressed.Contains(input)) held |= (uint)pad;
+        uint held = 0; var combos = p.Combos;
+        foreach (var c in combos) if (c.HeldIn(w.Pressed)) held |= (uint)c.Button;
+        foreach (var (pad, input) in p.Buttons) if (w.Pressed.Contains(input) && !InHeldCombo(input, w.Pressed, combos)) held |= (uint)pad;
         var (rx, ry) = Look(held);
         int clutch = p.ClutchUse == ClutchUse.None ? 0 : (int)Math.Round(Travel(w.Clutch, p.Clutch) * 32767), ly = 0, look = ry;
         switch (p.ClutchUse)
@@ -21,6 +22,13 @@ public static class Mapper
             case ClutchUse.LeftStickDown: ly = -clutch; break;
         }
         return new PadFrame((ushort)(held & 0xFFFF), Pedal(w.Brake, p.Brake), Pedal(w.Gas, p.Gas), Steer(w.Angle, p), (short)ly, rx, (short)Math.Clamp(look, -32767, 32767));
+    }
+
+    /// <summary>While a combination is held, its input does not send its own button.</summary>
+    static bool InHeldCombo(int input, IReadOnlySet<int> pressed, IReadOnlyList<ButtonCombo> combos)
+    {
+        foreach (var c in combos) if (c.Input == input && c.HeldIn(pressed)) return true;
+        return false;
     }
 
     /// <summary>The right stick for the Look buttons held. Opposite ones cancel out.</summary>

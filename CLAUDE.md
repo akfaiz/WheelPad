@@ -36,7 +36,7 @@ Ask the user before each run of PadHost, `--start`, the app without `--sim`, or 
 
 ## Threads
 
-- The engine has its own thread. Replace `Profile.Buttons` with a new dictionary instead of changing it in place.
+- The engine has its own thread. Replace `Profile.Buttons` with a new dictionary, and `Profile.ComboKeys` and `Profile.Combos` with new lists, instead of changing them in place.
 - Call `DirectInputForce` from one thread only. Forces run on the window's thread.
 - `LimitKeeper` calls can block. Never call them on the window's thread.
 

@@ -88,6 +88,17 @@ static class IndonesianTexts
         ["Done. Nothing changed."] = "Selesai. Tidak ada yang berubah.",
         ["{0} is set for {1}. Click Save to keep it."] = "{0} diatur untuk {1}. Klik Simpan untuk menyimpannya.",
         ["{0} is set for {1}. It is also set for {2}. Click Save to keep it."] = "{0} diatur untuk {1}. Tombol ini juga diatur untuk {2}. Klik Simpan untuk menyimpannya.",
+        ["For a combination, hold a combination key first."] = "Untuk kombinasi, tahan dulu kunci kombinasi.",
+        ["Combination keys"] = "Kunci kombinasi",
+        ["A combination key sends nothing by itself. To set a combination, click a button above, then hold a combination key and press another wheel button."] = "Kunci kombinasi tidak mengirim apa pun sendirian. Untuk mengatur kombinasi, klik tombol di atas, lalu tahan kunci kombinasi dan tekan tombol setir lain.",
+        ["Key {0}"] = "Kunci {0}",
+        ["Key {0} + {1}"] = "Kunci {0} + {1}",
+        ["Add combination key"] = "Tambah kunci kombinasi",
+        ["Press the wheel button for key {0}. It will send nothing by itself."] = "Tekan tombol setir untuk kunci {0}. Tombol ini tidak akan mengirim apa pun sendirian.",
+        ["{0} is already a combination key."] = "{0} sudah menjadi kunci kombinasi.",
+        ["{0} is combination key {1}. Click Save to keep it."] = "{0} menjadi kunci kombinasi {1}. Klik Simpan untuk menyimpannya.",
+        ["{0} is combination key {1}. It is no longer set for {2}. Click Save to keep it."] = "{0} menjadi kunci kombinasi {1}. Tombol ini tidak lagi diatur untuk {2}. Klik Simpan untuk menyimpannya.",
+        ["Its combinations were cleared too: {0}. Click Save to keep it."] = "Kombinasinya juga dihapus: {0}. Klik Simpan untuk menyimpannya.",
 
         // ---- steering ----
         ["Range"] = "Jarak putar",

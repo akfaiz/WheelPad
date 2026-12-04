@@ -137,7 +137,7 @@ The host sends back 2 bytes: left motor, right motor.
 | Window | The window, vibration from the pipe, forces (every 50 ms), and switching profiles for games (every 2 seconds) |
 | Background | The turning limit, the wheel's motor settings and the wheel model, because the wheel can be slow to answer |
 
-- The engine reads the current profile at any time. Replace `Profile.Buttons` with a new dictionary, never change it in place.
+- The engine reads the current profile at any time. Replace `Profile.Buttons` with a new dictionary, and `Profile.ComboKeys` and `Profile.Combos` with new lists. Never change them in place.
 - Call `DirectInputForce` and `PadSession` from the window's thread only.
 - Never call `LimitKeeper.Step` on the window's thread. It can block.
 

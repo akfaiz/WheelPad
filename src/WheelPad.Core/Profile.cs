@@ -12,6 +12,12 @@ public enum PadButton : uint
     LookUp = 0x10000, LookDown = 0x20000, LookLeft = 0x40000, LookRight = 0x80000,
 }
 
+/// <summary>Holding the combination key Key and pressing Input sends Button. Never changed, so the engine can read it any time.</summary>
+public sealed record ButtonCombo(int Key, int Input, PadButton Button)
+{
+    public bool HeldIn(IReadOnlySet<int> pressed) => pressed.Contains(Key) && pressed.Contains(Input);
+}
+
 /// <summary>What the clutch pedal pushes, gradually. An Xbox controller has no clutch.</summary>
 public enum ClutchUse { None, RightStickUp, RightStickDown, LeftStickUp, LeftStickDown }
 
@@ -46,6 +52,11 @@ public sealed class Profile
         [PadButton.A] = Inputs.Handbrake,
         [PadButton.DpadUp] = Inputs.DpadUp, [PadButton.DpadRight] = Inputs.DpadRight, [PadButton.DpadDown] = Inputs.DpadDown, [PadButton.DpadLeft] = Inputs.DpadLeft,
     };
+    public const int MaxKeys = 4;
+    /// <summary>Wheel inputs that send nothing by themselves. Hold one and press another input for a combination. Replace the list, never change it.</summary>
+    public IReadOnlyList<int> ComboKeys { get; set; } = [];
+    /// <summary>Controller buttons set as a combination. A button is in Buttons or here, not both. Replace the list, never change it.</summary>
+    public IReadOnlyList<ButtonCombo> Combos { get; set; } = [];
 
     /// <summary>Screen readers use this for the profile list.</summary>
     public override string ToString() => Name;
@@ -63,6 +74,9 @@ public sealed class Profile
         Smoothness = C(Smoothness, 0, 1, 0);
         if (!Enum.IsDefined(ClutchUse)) ClutchUse = ClutchUse.None;
         Gas ??= new(); Brake ??= new(); Clutch ??= new(); Buttons ??= [];
+        var keys = ComboKeys = [.. (ComboKeys ?? []).Distinct().Take(MaxKeys)];
+        if (Buttons.Values.Any(keys.Contains)) Buttons = Buttons.Where(b => !keys.Contains(b.Value)).ToDictionary(); // a key sends nothing by itself
+        Combos = [.. (Combos ?? []).Where(c => c is not null && keys.Contains(c.Key) && !keys.Contains(c.Input) && Enum.IsDefined(c.Button) && !Buttons.ContainsKey(c.Button)).DistinctBy(c => c.Button)];
         foreach (var p in new[] { Gas, Brake, Clutch })
         {
             p.Min = C(p.Min, 0, 0.9, 0.02);

@@ -99,6 +99,36 @@ public class MapperTests
     [Fact] public void BadClutchUseIsOff() => Assert.Equal(ClutchUse.None, new Profile { ClutchUse = (ClutchUse)99 }.Sanitize().ClutchUse);
     [Fact] public void DisconnectedReleasesClutch() => Assert.Equal(default, Mapper.Map(new WheelState { Clutch = 1 }, new Profile { ClutchUse = ClutchUse.LeftStickUp }));
 
+    // Inputs 1, 2 and 3 send A, B and X. 8 and 9 are combination keys.
+    static PadFrame Combo(int[] held, params ButtonCombo[] combos)
+    {
+        var w = new WheelState { Connected = true }; foreach (var i in held) w.Pressed.Add(i);
+        var p = P(); p.Buttons = new() { [PadButton.A] = 1, [PadButton.B] = 2, [PadButton.X] = 3 }; p.ComboKeys = [8, 9]; p.Combos = combos;
+        return Mapper.Map(w, p);
+    }
+
+    [Fact] public void ComboSendsItsButtonInsteadOfTheInputs() => Assert.Equal(new PadFrame(0, 0, 0, 0, 0, 0, 32767), Combo([8, 2], new ButtonCombo(8, 2, PadButton.LookUp)));
+    [Fact] public void AKeyAloneSendsNothing() => Assert.Equal(default, Combo([8], new ButtonCombo(8, 2, PadButton.LookUp)));
+    [Fact] public void TheInputAloneSendsItsOwnButton() => Assert.Equal(new PadFrame(0x2000, 0, 0, 0, 0, 0, 0), Combo([2], new ButtonCombo(8, 2, PadButton.Y)));
+    [Fact] public void AnInputWithNoComboForTheKeySendsItsOwnButton() => Assert.Equal(new PadFrame(0x1000, 0, 0, 0, 0, 0, 0), Combo([8, 1], new ButtonCombo(8, 2, PadButton.Y)));
+    [Fact] public void EachKeyHasItsOwnCombos() => Assert.Equal(new PadFrame(0x0010, 0, 0, 0, 0, 0, 0), Combo([9, 2], new ButtonCombo(8, 2, PadButton.Y), new ButtonCombo(9, 2, PadButton.Start)));
+    [Fact] public void ComboLeavesOtherButtonsAlone() => Assert.Equal(new PadFrame(0x8000 | 0x4000, 0, 0, 0, 0, 0, 0), Combo([8, 2, 3], new ButtonCombo(8, 2, PadButton.Y)));
+    [Fact] public void DisconnectedReleasesCombos() => Assert.Equal(default, Mapper.Map(new WheelState { Pressed = { 1, 2 } }, new Profile { ComboKeys = [1], Combos = [new(1, 2, PadButton.A)] }));
+
+    [Fact]
+    public void BadKeysAndCombosAreRemoved()
+    {
+        var p = new Profile
+        {
+            ComboKeys = [1, 1, 2, 3, 4, 5], Buttons = new() { [PadButton.A] = 1, [PadButton.B] = 7, [PadButton.X] = 8 },
+            Combos = [new(1, 7, PadButton.Y), new(6, 7, PadButton.Back), new(1, 2, PadButton.Start), new(1, 9, (PadButton)3), new(1, 9, PadButton.X), new(2, 9, PadButton.Y), null!],
+        }.Sanitize();
+        Assert.Equal([1, 2, 3, 4], p.ComboKeys); // at most 4, each once
+        Assert.Equal(new Dictionary<PadButton, int> { [PadButton.B] = 7, [PadButton.X] = 8 }, p.Buttons); // a key is not a button
+        Assert.Equal([new ButtonCombo(1, 7, PadButton.Y)], p.Combos); // unknown key, key as input, bad button, button set twice
+        Assert.Empty(new Profile { ComboKeys = null!, Combos = null! }.Sanitize().Combos);
+    }
+
     [Fact]
     public void DisconnectedReleasesLook()
     {
@@ -147,9 +177,10 @@ public class FrameAndProfileTests
     public void SaveLoad()
     {
         var s = new ProfileStore(Tmp());
-        var p = new Profile { Name = "My game: test/..", Game = "MyGame", SteeringRange = 300 }; p.Buttons[PadButton.Y] = 12; p.Buttons[PadButton.LookLeft] = 13; p.ClutchUse = ClutchUse.RightStickDown; p.Clutch.Min = .2; s.Save(p);
+        var p = new Profile { Name = "My game: test/..", Game = "MyGame", SteeringRange = 300 }; p.Buttons[PadButton.Y] = 12; p.Buttons[PadButton.LookLeft] = 13; p.ComboKeys = [Inputs.Clutch]; p.Combos = [new(Inputs.Clutch, 4, PadButton.LookUp)]; p.ClutchUse = ClutchUse.RightStickDown; p.Clutch.Min = .2; s.Save(p);
         var q = Assert.Single(s.Load());
         Assert.Equal(("My game: test/..", "MyGame", 300d, 12, 13, ClutchUse.RightStickDown, .2), (q.Name, q.Game, q.SteeringRange, q.Buttons[PadButton.Y], q.Buttons[PadButton.LookLeft], q.ClutchUse, q.Clutch.Min));
+        Assert.Equal([Inputs.Clutch], q.ComboKeys); Assert.Equal([new ButtonCombo(Inputs.Clutch, 4, PadButton.LookUp)], q.Combos);
         s.Delete(p.Name); Assert.Equal("Default", Assert.Single(s.Load()).Name);
     }
 

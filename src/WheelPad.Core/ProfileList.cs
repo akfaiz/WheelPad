@@ -72,7 +72,7 @@ public sealed class ProfileList(ProfileStore store)
         {
             Name = name, SteeringRange = p.SteeringRange, DeadZone = p.DeadZone, SteeringCurve = p.SteeringCurve, InvertSteering = p.InvertSteering,
             Gas = new() { Min = p.Gas.Min, Max = p.Gas.Max, Curve = p.Gas.Curve }, Brake = new() { Min = p.Brake.Min, Max = p.Brake.Max, Curve = p.Brake.Curve },
-            Clutch = new() { Min = p.Clutch.Min, Max = p.Clutch.Max, Curve = p.Clutch.Curve }, ClutchUse = p.ClutchUse, Buttons = new(p.Buttons), CenterStrength = p.CenterStrength, ShakeStrength = p.ShakeStrength, Smoothness = p.Smoothness,
+            Clutch = new() { Min = p.Clutch.Min, Max = p.Clutch.Max, Curve = p.Clutch.Curve }, ClutchUse = p.ClutchUse, Buttons = new(p.Buttons), ComboKeys = [.. p.ComboKeys], Combos = [.. p.Combos], CenterStrength = p.CenterStrength, ShakeStrength = p.ShakeStrength, Smoothness = p.Smoothness,
         };
         store.Save(c); _all.Add(c);
         return c;

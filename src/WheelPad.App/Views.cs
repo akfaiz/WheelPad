@@ -114,6 +114,7 @@ public sealed class PadView : Drawn
     public void Show(PadFrame f, Profile p, PadButton? waiting)
     {
         uint set = 0; foreach (var b in p.Buttons.Keys) set |= (uint)b;
+        foreach (var c in p.Combos) set |= (uint)c.Button;
         var now = ((uint)f.Buttons, set, new Point(f.Lx / 32767.0, f.Ly / -32767.0), new Point(f.Rx / 32767.0, f.Ry / -32767.0), f.Lt / 255.0, f.Rt / 255.0, waiting);
         if (now == (_pressed, _set, _leftStick, _rightStick, _left, _right, _waiting)) return;
         (_pressed, _set, _leftStick, _rightStick, _left, _right, _waiting) = now;

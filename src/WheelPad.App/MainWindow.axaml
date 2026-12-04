@@ -56,7 +56,7 @@
             <Button x:Name="CancelMapButton" Content="{w:Tr 'Cancel'}" IsVisible="False" Click="CancelMap_Click"/>
             <TextBlock x:Name="MapHint" VerticalAlignment="Center" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/>
           </WrapPanel>
-          <Grid ColumnDefinitions="230,*,230">
+          <Grid ColumnDefinitions="262,*,262">
             <StackPanel x:Name="LeftRows"/>
             <StackPanel Grid.Column="1" Margin="10,0" Spacing="10">
               <w:PadView x:Name="PadPicture" MaxHeight="350"/>
@@ -67,6 +67,13 @@
             </StackPanel>
             <StackPanel x:Name="RightRows" Grid.Column="2"/>
           </Grid>
+          <TextBlock Text="{w:Tr 'Combination keys'}" Classes="h" Margin="0,10,0,0"/>
+          <TextBlock Classes="quiet" Text="{w:Tr 'A combination key sends nothing by itself. To set a combination, click a button above, then hold a combination key and press another wheel button.'}"/>
+          <StackPanel x:Name="KeyRows" Spacing="4"/>
+          <WrapPanel ItemSpacing="10" LineSpacing="8">
+            <Button x:Name="AddKeyButton"/>
+            <TextBlock x:Name="KeyHint" VerticalAlignment="Center" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/>
+          </WrapPanel>
         </StackPanel>
       </ScrollViewer></TabItem>
       <TabItem Header="{w:Tr 'Steering'}"><ScrollViewer Classes="page">

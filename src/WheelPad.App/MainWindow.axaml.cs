@@ -150,6 +150,7 @@ public partial class MainWindow : Window
         AddRow(LeftRows, true, PadButton.LB); AddRow(LeftRows, true, PadButton.Back); AddRow(LeftRows, true, PadButton.Guide); AddFixedRow(LeftRows, true, () => T($"Left stick"), () => T($"Steering wheel")); AddRow(LeftRows, true, PadButton.L3);
         foreach (var b in new[] { PadButton.DpadUp, PadButton.DpadLeft, PadButton.DpadRight, PadButton.DpadDown }) AddRow(LeftRows, true, b);
         foreach (var b in new[] { PadButton.RB, PadButton.Start, PadButton.Y, PadButton.X, PadButton.B, PadButton.A, PadButton.R3, PadButton.LookUp, PadButton.LookLeft, PadButton.LookRight, PadButton.LookDown }) AddRow(RightRows, false, b);
+        BuildKeys();
         PadPicture.PartClicked += StartMap;
         PadPicture.PartPointed += PointAt;
         _refresh.Add(_ => RefreshButtons());
@@ -193,16 +194,87 @@ public partial class MainWindow : Window
     {
         foreach (var (b, r) in _rows)
         {
-            bool set = _cur.Buttons.TryGetValue(b, out int i);
-            string text = set ? Inputs.Name(i) : T($"Not set");
-            r.Set.Content = _setup.Waiting == b ? T($"Press now...") : text;
+            var combo = _cur.Combos.FirstOrDefault(c => c.Button == b);
+            bool set = _cur.Buttons.TryGetValue(b, out int i) || combo is not null;
+            string text = combo is not null ? ComboName(combo.Key, combo.Input) : set ? Inputs.Name(i) : T($"Not set");
+            r.Set.Content = new TextBlock { Text = _setup.Waiting == b ? T($"Press now...") : text, TextTrimming = TextTrimming.CharacterEllipsis };
+            ToolTip.SetTip(r.Set, combo is null ? null : $"{text} ({Inputs.Name(combo.Key)})");
             r.Set.Classes.Set("waiting", _setup.Waiting == b);
             r.Clear.IsEnabled = set;
             AutomationProperties.SetName(r.Set, T($"Set {Label(b)}. Now: {text}"));
         }
-        MapAllButton.IsVisible = _setup.Waiting is null; CancelMapButton.IsVisible = _setup.Waiting is not null; SkipButton.IsVisible = _setup.SettingAll;
+        MapAllButton.IsVisible = !_setup.Busy; CancelMapButton.IsVisible = _setup.Busy; SkipButton.IsVisible = _setup.SettingAll;
         MapHint.Text = _setup.Waiting is not { } w ? T($"Or click a button on the picture or in a list, then press the wheel button you want.")
-            : _setup.SettingAll ? T($"Press the wheel button for {Label(w)} ({_setup.Step} of {ButtonSetup.Order.Count}).") : T($"Press the wheel button for {Label(w)}.");
+            : (_setup.SettingAll ? T($"Press the wheel button for {Label(w)} ({_setup.Step} of {ButtonSetup.Order.Count}).") : T($"Press the wheel button for {Label(w)}."))
+            + (_cur.ComboKeys.Count > 0 ? " " + T($"For a combination, hold a combination key first.") : "");
+        RefreshKeys();
+    }
+
+    // ---- combination keys ----
+    sealed record KeyRow(Panel Row, TextBlock Label, Button Set, Button Clear);
+    readonly List<KeyRow> _keyRows = [];
+
+    /// <summary>Names the key by its number, so the text stays right when the key changes.</summary>
+    string ComboName(int key, int input) => T($"Key {_cur.ComboKeys.ToList().IndexOf(key) + 1} + {Inputs.Name(input)}");
+
+    void BuildKeys()
+    {
+        for (int i = 0; i < Profile.MaxKeys; i++)
+        {
+            int slot = i;
+            var row = new KeyRow(new StackPanel { Orientation = Orientation.Horizontal }, new TextBlock { Width = 80, VerticalAlignment = VerticalAlignment.Center }, new Button { Classes = { "map" }, Width = 160 }, new Button { Content = "✕", Padding = new(8, 5), Margin = new(4, 0, 0, 0) });
+            Text(() => { row.Label.Text = T($"Key {slot + 1}"); ToolTip.SetTip(row.Clear, T($"Clear")); });
+            row.Set.Click += (_, _) => StartKey(slot);
+            row.Clear.Click += (_, _) => ClearKey(slot);
+            row.Row.Children.AddRange([row.Label, row.Set, row.Clear]);
+            KeyRows.Children.Add(row.Row); _keyRows.Add(row);
+        }
+        AddKeyButton.Click += (_, _) => StartKey(_cur.ComboKeys.Count);
+    }
+
+    void RefreshKeys()
+    {
+        var keys = _cur.ComboKeys;
+        for (int i = 0; i < _keyRows.Count; i++)
+        {
+            var r = _keyRows[i]; bool waiting = _setup.WaitingKey == i;
+            r.Row.IsVisible = i < keys.Count;
+            string text = i < keys.Count ? Inputs.Name(keys[i]) : "";
+            r.Set.Content = waiting ? T($"Press now...") : text; r.Set.Classes.Set("waiting", waiting);
+            AutomationProperties.SetName(r.Set, T($"Set {r.Label.Text}. Now: {text}")); AutomationProperties.SetName(r.Clear, T($"Clear {r.Label.Text}"));
+        }
+        bool adding = _setup.WaitingKey == keys.Count;
+        AddKeyButton.IsVisible = keys.Count < Profile.MaxKeys;
+        AddKeyButton.Content = adding ? T($"Press now...") : T($"Add combination key"); AddKeyButton.Classes.Set("waiting", adding);
+        KeyHint.Text = _setup.WaitingKey is { } k ? T($"Press the wheel button for key {k + 1}. It will send nothing by itself.") : "";
+    }
+
+    void StartKey(int slot)
+    {
+        bool again = _setup.WaitingKey == slot;
+        StopMap();
+        if (again || !CanMap()) return;
+        _setup.StartKey(slot); Message.Text = ""; RefreshButtons();
+    }
+
+    void SetKey(int slot, int input)
+    {
+        if (_cur.ComboKeys.Contains(input)) { Message.Text = T($"{Inputs.Name(input)} is already a combination key."); return; } // keep waiting for another one
+        string cleared = "";
+        Edit(p => cleared = string.Join(", ", (ButtonSetup.SetKey(p, slot, input) ?? []).Select(Label)));
+        StopMap();
+        int n = _cur.ComboKeys.ToList().IndexOf(input) + 1;
+        Message.Text = cleared.Length > 0 ? T($"{Inputs.Name(input)} is combination key {n}. It is no longer set for {cleared}. Click Save to keep it.") : T($"{Inputs.Name(input)} is combination key {n}. Click Save to keep it.");
+    }
+
+    void ClearKey(int slot)
+    {
+        StopMap();
+        string cleared = "";
+        Edit(p => cleared = string.Join(", ", ButtonSetup.ClearKey(p, slot).Select(Label)));
+        if (cleared.Length > 0) Message.Text = T($"Its combinations were cleared too: {cleared}. Click Save to keep it.");
+        RefreshButtons();
+        if (_keyRows.Any(r => r.Clear.IsFocused && !r.Row.IsVisible)) AddKeyButton.Focus(); // its row is now hidden
     }
 
     bool CanMap()
@@ -240,7 +312,7 @@ public partial class MainWindow : Window
 
     void StopMap()
     {
-        if (_setup.Waiting is null) return;
+        if (!_setup.Busy) return;
         bool focus = CancelMapButton.IsFocused || SkipButton.IsFocused;
         _setup.Stop(); RefreshButtons();
         if (focus) MapAllButton.Focus(); // the other two are now hidden
@@ -248,10 +320,13 @@ public partial class MainWindow : Window
 
     void OnPressed(int input)
     {
-        if (_setup.Press(_clock.Elapsed.TotalMilliseconds) is not { } b) return;
-        string also = "";
-        Edit(p => also = string.Join(", ", ButtonSetup.Set(p, b, input).Select(Label)));
-        Message.Text = also.Length > 0 ? T($"{Inputs.Name(input)} is set for {Label(b)}. It is also set for {also}. Click Save to keep it.") : T($"{Inputs.Name(input)} is set for {Label(b)}. Click Save to keep it.");
+        double now = _clock.Elapsed.TotalMilliseconds;
+        if (_setup.PressKey(now) is { } slot) { SetKey(slot, input); return; }
+        if (_setup.Press(now, input, _engine.Snapshot().Wheel.Pressed, _cur.ComboKeys) is not { } hit) return;
+        var (b, key) = hit;
+        string name = key is { } k ? ComboName(k, input) : Inputs.Name(input), also = "";
+        Edit(p => also = string.Join(", ", ButtonSetup.Set(p, b, input, key).Select(Label)));
+        Message.Text = also.Length > 0 ? T($"{name} is set for {Label(b)}. It is also set for {also}. Click Save to keep it.") : T($"{name} is set for {Label(b)}. Click Save to keep it.");
         NextMap();
     }
 
@@ -557,6 +632,8 @@ public partial class MainWindow : Window
             case 0:
                 PadPicture.Show(f, _cur, _setup.Waiting);
                 foreach (var (b, r) in _rows) r.Label.Classes.Set("on", Mapper.Sends(f, b));
+                var keys = _cur.ComboKeys;
+                for (int i = 0; i < _keyRows.Count; i++) _keyRows[i].Label.Classes.Set("on", i < keys.Count && w.Connected && !_engine.Paused && w.Pressed.Contains(keys[i]));
                 PressedText.Text = w.Pressed.Count == 0 ? T($"Nothing") : string.Join(", ", w.Pressed.Order().Select(Inputs.Name));
                 string sent = string.Join(", ", ButtonSetup.Order.Where(b => Mapper.Sends(f, b)).Select(Label));
                 OutText.Text = sent.Length == 0 ? T($"No buttons") : sent;
@@ -583,7 +660,7 @@ public partial class MainWindow : Window
         _session.State == PadState.Restarting ? T($"Wait while the controller restarts.") :
         _brokenWheel ? T($"Next: fix the wheel problem shown above.") :
         !w.Connected ? T($"Next: turn on the wheel and open Pit House.") :
-        _cur.Buttons.Count == 0 ? T($"Next: set your buttons.") :
+        _cur.Buttons.Count == 0 && _cur.Combos.Count == 0 ? T($"Next: set your buttons.") :
         !_session.Running ? T($"Next: start your game and wait until it has loaded. Then click Start controller.") :
         T($"Ready. Go back to your game.");
 
